@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TANK ARENA · 多模型实时坦克大乱斗</title>
+  </head>
+  <body>
+    <div id="app" class="arena-shell">
+      <!-- 顶部赛况与控制栏 -->
+      <header class="topbar">
+        <div class="topbar-brand">
+          <span class="brand-badge">TANK ARENA</span>
+          <span class="brand-sub">多模型 360° 实时大乱斗</span>
+        </div>
+
+        <div class="topbar-status" id="round-status-bar">
+          <div class="round-pill" id="round-counter">ROUND 1 / 50</div>
+          <div class="timer-pill" id="round-timer">60.0s</div>
+          <div class="phase-pill" id="round-phase-label">准备中</div>
+        </div>
+
+        <div class="topbar-controls">
+          <button type="button" class="btn btn-primary" id="btn-play-pause" title="播放 / 暂停 (Space)">
+            暂停
+          </button>
+          <button type="button" class="btn" id="btn-next-round" title="跳过进入下一局 (N)">
+            下一局
+          </button>
+          <button type="button" class="btn" id="btn-restart-series" title="重置全部战绩并从第 1 局重开">
+            重开赛程
+          </button>
+
+          <div class="divider"></div>
+
+          <div class="speed-group" id="speed-group" role="group" aria-label="仿真倍速">
+            <button type="button" class="btn btn-speed" data-speed="0.5">0.5x</button>
+            <button type="button" class="btn btn-speed active" data-speed="1">1x</button>
+            <button type="button" class="btn btn-speed" data-speed="2">2x</button>
+            <button type="button" class="btn btn-speed" data-speed="4">4x</button>
+            <button type="button" class="btn btn-speed" data-speed="16">极速</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <label class="toggle-chip" title="显示坦克弹道2次反射预测线">
+            <input type="checkbox" id="chk-debug-trajectory" />
+            <span>弹道线</span>
+          </label>
+          <label class="toggle-chip" title="显示 Bot 返回的 debug 路径与标签">
+            <input type="checkbox" id="chk-debug-bot" />
+            <span>Bot 视图</span>
+          </label>
+          <label class="toggle-chip" title="显示物理碰撞半径轮廓">
+            <input type="checkbox" id="chk-debug-hitboxes" />
+            <span>碰撞盒</span>
+          </label>
+
+          <div class="divider"></div>
+
+          <label class="select-chip" title="人类使用 WASD/方向键 + Space 手动接管指定坦克">
+            <span>手操:</span>
+            <select id="select-human-slot">
+              <option value="">全自动 AI</option>
+            </select>
+          </label>
+
+          <button type="button" class="btn" id="btn-toggle-sound" title="开启 / 关闭战斗音效">
+            🔊 音效
+          </button>
+          <button type="button" class="btn btn-record" id="btn-record" title="录制高清播出版视频分享 (R)">
+            ● 录屏
+          </button>
+          <button
+            type="button"
+            class="btn btn-prompt"
+            id="btn-copy-prompt"
+            title="一键复制完整工程目的与 Bot 开发提示词，发给各大模型生成参赛代码 (P)"
+          >
+            📋 复制提示词
+          </button>
+          <button type="button" class="btn btn-accent" id="btn-open-bots">Bot 代码</button>
+          <button type="button" class="btn" id="btn-open-settings">赛制 / 导出</button>
+        </div>
+      </header>
+
+      <!-- 主竞技场画布与右侧 HUD（不遮挡迷宫区域） -->
+      <main class="stage-wrap">
+        <div class="canvas-stage" id="canvas-stage">
+          <canvas id="arena-canvas"></canvas>
+        </div>
+
+        <aside class="side-hud" aria-label="右侧实时战况栏">
+          <!-- 右上角单局战绩板 -->
+          <div class="round-board" id="round-board" aria-label="单局战绩板">
+            <div class="round-board-header">
+              <span>本局战况</span>
+              <span class="round-board-hint" id="fps-indicator">60 FPS</span>
+            </div>
+            <div class="round-board-rows" id="round-board-rows"></div>
+          </div>
+
+          <!-- 实时击杀与反弹自爆播报 -->
+          <div class="kill-feed-panel">
+            <div class="kill-feed-title">实时战报</div>
+            <div class="kill-feed" id="kill-feed" aria-live="polite"></div>
+          </div>
+        </aside>
+      </main>
+
+      <!-- 底部累计总分条 -->
+      <footer class="scoreboard-bar" id="scoreboard-bar" aria-label="累计总分条"></footer>
+    </div>
+
+    <!-- 弹窗容器：Bot 热编辑 / 赛制设置 / 50 局总结算 / 提示词预览 -->
+    <div class="modal-backdrop hidden" id="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-panel" id="modal-panel"></div>
+    </div>
+
+    <!-- 轻量提示 Toast -->
+    <div class="toast-banner hidden" id="toast-banner" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
