@@ -71,7 +71,8 @@ npm run build
 
 ```text
 ├── docs/
-│   └── BOT_PROMPT_SPEC.md       # 标准物理参数、接口文档与大模型 Prompt 模板
+│   ├── BOT_PROMPT_SPEC.md       # 标准物理参数、接口文档与大模型 Prompt 模板
+│   └── JDCLOUD_SERVER_LOGIN.md  # 京东云轻量云主机 SSH 登录与排查说明
 ├── src/
 │   ├── audio/                   # Web Audio 程序化街机战斗音效合成器
 │   ├── bots/                    # 5 个独立基准 Bot 文件与热更新注册器
@@ -101,3 +102,16 @@ npm run build
 2. **方式二：直接修改本地源码文件**
    - 将脚本保存到 `src/bots/<id>.bot.js`（保持 `function decide(state, memory)`），Vite 会自动热刷新。
    - 详细 API 与常数说明请查看 [docs/BOT_PROMPT_SPEC.md](docs/BOT_PROMPT_SPEC.md)。
+
+---
+
+## 服务器登录说明（京东云）
+
+- **服务器信息**：京东云轻量云主机（`华北-北京` / 实例 `lavm-ld0o4hgsac` / `Ubuntu 22.04 64位`），公网 IP `111.228.54.248`，端口 `22`，登录用户 `root`，SSH 密钥 `ceshi-zjwxg`（本地私钥 `ceshi-zjwxg.pem`）。
+- **快速登录**：
+  ```bash
+  chmod 600 ceshi-zjwxg.pem
+  ssh -i ./ceshi-zjwxg.pem -o IdentitiesOnly=yes root@111.228.54.248
+  ```
+- **安全与生效提醒**：`.gitignore` 已忽略 `*.pem`，**切勿**强制将私钥文件提交到 Git 仓库（建议长期使用时移至 `~/.ssh/`）；在京东云控制台新绑定或更换 SSH 密钥后，需要**重启主机**才能生效。
+- 完整的 `~/.ssh/config` 快捷别名配置与 `Permission denied` 排查步骤，请查看 [docs/JDCLOUD_SERVER_LOGIN.md](docs/JDCLOUD_SERVER_LOGIN.md)。

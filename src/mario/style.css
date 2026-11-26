@@ -1,0 +1,782 @@
+:root {
+  --fc-bg: #111318;
+  --fc-panel: #1c2029;
+  --fc-red: #b91c1c;
+  --fc-gold: #eab308;
+  --fc-cream: #f5f0e1;
+  --fc-ink: #f8fafc;
+  --fc-muted: #94a3b8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--fc-bg);
+  color: var(--fc-ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    'PingFang SC', 'Microsoft YaHei', sans-serif;
+  overflow: hidden;
+  user-select: none;
+}
+
+.fc-cabinet {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+}
+
+/* 顶部复古 FC 控制栏 */
+.fc-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--fc-panel);
+  border-bottom: 2px solid #2e3442;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.fc-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fc-logo {
+  background: var(--fc-red);
+  color: var(--fc-cream);
+  font-weight: 900;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  padding: 4px 9px;
+  border-radius: 4px;
+  border: 1.5px solid var(--fc-gold);
+}
+
+.fc-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--fc-cream);
+}
+
+.fc-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fc-stage-switch {
+  display: inline-flex;
+  border: 1.5px solid #475569;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.fc-btn {
+  appearance: none;
+  border: 1.5px solid #475569;
+  background: #282e3b;
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  transition: background 0.12s ease, transform 0.06s ease;
+}
+
+.fc-btn:hover {
+  background: #363e50;
+}
+
+.fc-btn:active {
+  transform: translateY(1px);
+}
+
+.fc-stage-switch .fc-btn {
+  border: none;
+  border-right: 1px solid #475569;
+  border-radius: 0;
+  padding: 5px 8px;
+  font-size: 11.5px;
+}
+
+.fc-stage-switch .fc-btn:last-child {
+  border-right: none;
+}
+
+.fc-stage-switch .fc-btn.active {
+  background: var(--fc-red);
+  color: #ffffff;
+}
+
+.fc-btn.is-active {
+  background: #0f766e;
+  border-color: #14b8a6;
+}
+
+.fc-link {
+  background: #1e293b;
+  border-color: #64748b;
+  color: #cbd5e1;
+}
+
+/* 中央像素画布区域 */
+.fc-screen-bezel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px;
+  background: radial-gradient(circle at center, #1e2330 0%, #0d0f14 100%);
+}
+
+.fc-screen-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  background: #07080a;
+  border: 4px solid #334155;
+  border-radius: 12px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65), inset 0 0 0 2px #1e293b;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+#mario-canvas {
+  display: block;
+  width: min(calc((100vh - 186px) * 256 / 240), calc(100vw - 60px));
+  height: auto;
+  aspect-ratio: 256 / 240;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #000000;
+  border-radius: 4px;
+}
+
+/* 底部虚拟 FC 手柄与操作指引 */
+.fc-footer {
+  background: var(--fc-panel);
+  border-top: 2px solid #2e3442;
+  padding: 8px 16px 10px;
+  flex-shrink: 0;
+}
+
+.fc-gamepad {
+  max-width: 940px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.fc-dpad {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pad-btn {
+  width: 44px;
+  height: 36px;
+  border: 2px solid #64748b;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pad-btn.pressed,
+.pad-btn:active {
+  background: #475569;
+  transform: translateY(1px);
+}
+
+.fc-center-btns {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+}
+
+.pad-pill {
+  appearance: none;
+  border: 2px solid var(--fc-gold);
+  background: #334155;
+  color: var(--fc-cream);
+  font-size: 12px;
+  font-weight: 900;
+  padding: 4px 16px;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.pad-pill:hover {
+  background: #475569;
+}
+
+.fc-key-hints {
+  font-size: 11.5px;
+  color: var(--fc-muted);
+}
+
+.fc-key-hints b {
+  color: #e2e8f0;
+}
+
+.fc-ab-btns {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pad-round {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 44px;
+  border: 2px solid #fca5a5;
+  border-radius: 10px;
+  background: var(--fc-red);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.05;
+  cursor: pointer;
+}
+
+.pad-round span {
+  font-size: 9px;
+  font-weight: 700;
+  opacity: 0.92;
+}
+
+.pad-round.pressed,
+.pad-round:active {
+  background: #991b1b;
+  transform: translateY(1px);
+}
+
+@media (max-width: 720px) {
+  .fc-key-hints {
+    display: none;
+  }
+}
+
+/* AI 托管控制栏、倍速切换与提示词按钮 */
+.fc-speed-group {
+  display: inline-flex;
+  border: 1.5px solid #475569;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.fc-speed-group .fc-btn {
+  border: none;
+  border-right: 1px solid #475569;
+  border-radius: 0;
+  padding: 5px 8px;
+}
+
+.fc-speed-group .fc-btn:last-child {
+  border-right: none;
+}
+
+.fc-speed-group .fc-btn.active {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.fc-btn.ai-on {
+  background: #15803d;
+  border-color: #22c55e;
+  color: #ecfdf5;
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35);
+}
+
+.fc-btn.ai-on:hover {
+  background: #166534;
+}
+
+.fc-btn-accent {
+  background: #78350f;
+  border-color: var(--fc-gold);
+  color: #fef3c7;
+}
+
+.fc-btn-accent:hover {
+  background: #92400e;
+}
+
+.fc-btn.copied {
+  background: #047857;
+  border-color: #34d399;
+  color: #ffffff;
+}
+
+.fc-screen-bezel {
+  overflow: hidden;
+}
+
+#mario-canvas {
+  width: min(calc((100vh - 216px) * 256 / 240), calc(100vw - 60px));
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* AI 脚本编辑器与打榜弹窗 */
+.mario-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(5, 7, 11, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.mario-modal-panel {
+  width: min(980px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #161b24;
+  border: 2px solid #475569;
+  border-radius: 12px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+  padding: 16px 18px;
+  color: var(--fc-ink);
+  user-select: text;
+}
+
+.mario-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #2e3442;
+}
+
+.mario-modal-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--fc-cream);
+}
+
+.mario-modal-sub {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--fc-muted);
+}
+
+.mario-slot-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.mario-slot-tab {
+  appearance: none;
+  border: 1.5px solid #334155;
+  background: #0f172a;
+  color: #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mario-slot-tab.active {
+  border-color: var(--fc-gold);
+  background: #1e293b;
+  color: #ffffff;
+}
+
+.mario-slot-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  display: inline-block;
+}
+
+.mario-slot-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.mario-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.mario-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: #0f172a;
+  border: 1px solid #334155;
+  color: #cbd5e1;
+}
+
+.mario-badge.ok {
+  border-color: #22c55e;
+  color: #86efac;
+  background: rgba(20, 83, 45, 0.35);
+}
+
+.mario-badge.err {
+  border-color: #ef4444;
+  color: #fca5a5;
+  background: rgba(127, 29, 29, 0.4);
+}
+
+.mario-code-editor {
+  width: 100%;
+  min-height: 250px;
+  max-height: 360px;
+  resize: vertical;
+  background: #0b0f17;
+  color: #e2e8f0;
+  border: 1.5px solid #334155;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  tab-size: 2;
+  outline: none;
+}
+
+.mario-code-editor:focus {
+  border-color: #38bdf8;
+}
+
+.mario-modal-error {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(127, 29, 29, 0.45);
+  border: 1px solid #ef4444;
+  color: #fecaca;
+  font-size: 12px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+}
+
+.mario-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.mario-modal-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mario-btn-primary {
+  background: #15803d;
+  border-color: #22c55e;
+  color: #ffffff;
+}
+
+.mario-btn-primary:hover {
+  background: #166534;
+}
+
+.mario-leaderboard-section {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #2e3442;
+}
+
+.mario-leaderboard-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--fc-gold);
+}
+
+.mario-leaderboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.mario-leaderboard-table th,
+.mario-leaderboard-table td {
+  padding: 6px 8px;
+  text-align: left;
+  border-bottom: 1px solid #252c39;
+}
+
+.mario-leaderboard-table th {
+  color: var(--fc-muted);
+  font-weight: 700;
+}
+
+.mario-leaderboard-table tr.is-active-row {
+  background: rgba(34, 197, 94, 0.1);
+}
+
+.mario-leaderboard-table tbody tr[data-board-slot] {
+  cursor: pointer;
+}
+
+.mario-leaderboard-table tbody tr[data-board-slot]:hover {
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.mario-toast {
+  position: fixed;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1.5px solid var(--fc-gold);
+  color: var(--fc-cream);
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+/* 顶栏模型快切选择器与醒目编辑脚本入口 */
+.fc-select-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  background: #1e2430;
+  border: 1.5px solid #475569;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.fc-select-chip select {
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #475569;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+}
+
+.fc-select-chip select:focus {
+  border-color: #38bdf8;
+}
+
+.fc-btn-editor {
+  background: linear-gradient(135deg, #4338ca, #6d28d9);
+  border-color: #a78bfa;
+  color: #ffffff;
+  box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.25);
+}
+
+.fc-btn-editor:hover {
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+}
+
+/* 弹窗多模型 Tab、工具栏、元信息行与新增模型表单 */
+.mario-slot-tab.modal-tab-add {
+  border-style: dashed;
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+
+.mario-slot-tab.modal-tab-add:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mario-tab-tag {
+  font-size: 10px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #334155;
+  color: #fde68a;
+}
+
+.mario-tab-tag.new {
+  background: #0369a1;
+  color: #e0f2fe;
+}
+
+.mario-tab-tag.err {
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+.mario-bot-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.mario-bot-meta-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.mario-field-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.mario-field-inline input[type='text'] {
+  width: 170px;
+  background: #0b0f17;
+  color: #f8fafc;
+  border: 1.5px solid #334155;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  outline: none;
+}
+
+.mario-field-inline input[type='text']:focus {
+  border-color: #38bdf8;
+}
+
+.mario-color-input {
+  width: 34px;
+  height: 26px;
+  padding: 1px;
+  background: #0b0f17;
+  border: 1.5px solid #334155;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.mario-editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.mario-btn-danger {
+  background: #7f1d1d;
+  border-color: #f87171;
+  color: #fee2e2;
+}
+
+.mario-btn-danger:hover {
+  background: #991b1b;
+}
+
+.mario-add-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  background: #0f172a;
+  border: 1px solid #2e3442;
+  border-radius: 8px;
+}
+
+.mario-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.mario-preset-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.mario-preset-chip {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+.mario-color-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.mario-color-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 99px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.mario-color-swatch.active {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px #38bdf8;
+}
+
+.mario-muted-label {
+  font-size: 11.5px;
+  color: var(--fc-muted);
+}

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SUPER MARIO BROS · FC 红白机经典复刻</title>
+  </head>
+  <body>
+    <div class="fc-cabinet">
+      <!-- 顶部 FC 机台控制条 -->
+      <header class="fc-topbar">
+        <div class="fc-brand">
+          <span class="fc-logo">FAMICOM</span>
+          <span class="fc-title">超级马里奥兄弟 · 经典复刻版</span>
+        </div>
+
+        <div class="fc-controls">
+          <div class="fc-stage-switch" role="group" aria-label="选择关卡">
+            <button
+              type="button"
+              class="fc-btn active"
+              id="btn-world-1-1"
+              data-level="0"
+              title="World 1-1 · 经典地上草原起点"
+            >
+              1-1
+            </button>
+            <button
+              type="button"
+              class="fc-btn"
+              id="btn-world-1-2"
+              data-level="1"
+              title="World 1-2 · 地下洞穴与升降平台"
+            >
+              1-2
+            </button>
+            <button
+              type="button"
+              class="fc-btn"
+              id="btn-world-1-4"
+              data-level="2"
+              title="World 1-4 · 熔岩城堡、旋转火棒与库巴铁桥"
+            >
+              1-4 堡
+            </button>
+            <button
+              type="button"
+              class="fc-btn"
+              id="btn-world-8-1"
+              data-level="3"
+              title="World 8-1 · 300 秒限时与微岛超宽深渊连跳"
+            >
+              8-1 跃
+            </button>
+            <button
+              type="button"
+              class="fc-btn"
+              id="btn-world-8-3"
+              data-level="4"
+              title="World 8-3 · 城堡外墙与锤子兄弟飞锤弹幕"
+            >
+              8-3 锤
+            </button>
+          </div>
+          <button type="button" class="fc-btn" id="btn-mario-restart" title="重新开始当前关卡">
+            重开本关
+          </button>
+          <button type="button" class="fc-btn" id="btn-mario-pause" title="暂停 / 继续 (P / Esc)">
+            暂停
+          </button>
+          <button type="button" class="fc-btn" id="btn-mario-sound" title="开启 / 关闭 8-bit 芯片音乐与音效">
+            🔊 音效开
+          </button>
+          <button type="button" class="fc-btn" id="btn-mario-ai" title="开启 / 关闭 AI 自动托管 (快捷键 T)">
+            🤖 AI 托管
+          </button>
+          <label class="fc-select-chip" title="快速切换当前托管运行的 AI 模型脚本">
+            <span>模型:</span>
+            <select id="select-mario-bot" aria-label="选择 AI 模型"></select>
+          </label>
+          <div class="fc-speed-group" id="mario-speed-group" role="group" aria-label="AI 仿真倍速">
+            <button type="button" class="fc-btn active" data-speed="1">1x</button>
+            <button type="button" class="fc-btn" data-speed="2">2x</button>
+            <button type="button" class="fc-btn" data-speed="4">4x</button>
+          </div>
+          <button
+            type="button"
+            class="fc-btn is-active"
+            id="btn-mario-ai-debug"
+            title="显示 / 隐藏 AI 预测轨迹与状态条"
+          >
+            👁 AI 视线
+          </button>
+          <button
+            type="button"
+            class="fc-btn fc-btn-accent"
+            id="btn-mario-copy-prompt"
+            title="复制完整马里奥 AI 开发提示词"
+          >
+            📋 复制 AI 提示词
+          </button>
+          <button
+            type="button"
+            class="fc-btn fc-btn-editor"
+            id="btn-mario-bot-modal"
+            title="打开多模型脚本编辑器：粘贴大模型代码、新增模型与查看闯关榜单 (快捷键 E)"
+          >
+            ✏️ 编辑脚本 / 榜单
+          </button>
+          <a class="fc-btn fc-link" href="./" title="返回 TANK ARENA 坦克大乱斗">
+            返回坦克竞技场
+          </a>
+        </div>
+      </header>
+
+      <!-- 中央 256×240 原生像素屏幕（CRT 复古边框） -->
+      <main class="fc-screen-bezel">
+        <div class="fc-screen-frame">
+          <canvas id="mario-canvas" width="256" height="240"></canvas>
+        </div>
+      </main>
+
+      <!-- 底部操作说明与可点击虚拟 FC 手柄 -->
+      <footer class="fc-footer">
+        <div class="fc-gamepad" aria-label="虚拟 FC 手柄">
+          <div class="fc-dpad">
+            <button type="button" class="pad-btn pad-left" data-key="left" aria-label="向左">◀</button>
+            <button type="button" class="pad-btn pad-down" data-key="down" aria-label="下蹲">▼</button>
+            <button type="button" class="pad-btn pad-right" data-key="right" aria-label="向右">▶</button>
+          </div>
+
+          <div class="fc-center-btns">
+            <button type="button" class="pad-pill" id="btn-pad-start">START / 开始</button>
+            <span class="fc-key-hints">
+              键盘：<b>A/D</b> 或 <b>←/→</b> 移动 · <b>S/↓</b> 下蹲 · <b>W/↑/Space/K/X</b> 跳跃 · <b>Shift/J/Z</b> 冲刺/火球 · <b>P</b> 暂停 · <span><b>T</b> AI 托管</span> · <span><b>E</b> 编辑脚本</span>
+            </span>
+          </div>
+
+          <div class="fc-ab-btns">
+            <button type="button" class="pad-round pad-b" data-key="run" title="冲刺 / 发射火球">
+              B<span>冲刺/火球</span>
+            </button>
+            <button type="button" class="pad-round pad-a" data-key="jump" title="跳跃">
+              A<span>跳跃</span>
+            </button>
+          </div>
+        </div>
+      </footer>
+
+      <div
+        id="mario-modal-backdrop"
+        class="mario-modal-backdrop hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-label="马里奥 AI 脚本与排行榜"
+      >
+        <div id="mario-modal-panel" class="mario-modal-panel"></div>
+      </div>
+
+      <div id="mario-toast-banner" class="mario-toast hidden" role="status" aria-live="polite"></div>
+    </div>
+
+    <script type="module" src="/src/mario/main.ts"></script>
+  </body>
+</html>
