@@ -14,6 +14,7 @@ export default defineConfig({
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         mario: fileURLToPath(new URL('./mario.html', import.meta.url)),
+        wonder: fileURLToPath(new URL('./wonder.html', import.meta.url)),
       },
     },
   },
