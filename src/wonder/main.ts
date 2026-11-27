@@ -82,7 +82,6 @@ function bootstrapWonder(): void {
 
   const syncTopbar = () => {
     const snap = engine.getSnapshot();
-    const activeEntry = registry.getActiveEntry();
 
     for (const btn of stageButtons) {
       btn.classList.toggle('active', snap.levelIndex === Number(btn.dataset.level));
@@ -91,14 +90,14 @@ function bootstrapWonder(): void {
 
     btnPause.textContent = engine.isPaused() ? '继续' : '暂停';
     btnPause.classList.toggle('is-active', engine.isPaused());
-    btnSound.textContent = engine.audio.isEnabled() ? '🔊 音效开' : '🔇 静音';
+    btnSound.textContent = engine.audio.isEnabled() ? '音效开' : '静音';
     btnSound.classList.toggle('is-active', engine.audio.isEnabled());
 
     btnAiToggle.classList.toggle('ai-on', aiEnabled);
-    btnAiToggle.textContent = aiEnabled ? `🤖 托管中 (${activeEntry.name})` : '🤖 AI 托管';
+    btnAiToggle.textContent = aiEnabled ? 'AI 托管中' : 'AI 托管';
 
     btnAiDebug.classList.toggle('is-active', showAiDebug);
-    btnAiDebug.textContent = showAiDebug ? '👁 AI 视线开' : '👁 AI 视线关';
+    btnAiDebug.textContent = showAiDebug ? '视线开' : '视线关';
 
     speedGroupEl.querySelectorAll<HTMLButtonElement>('[data-speed]').forEach((btn) => {
       btn.classList.toggle('active', Number(btn.dataset.speed) === speedMultiplier);
@@ -333,10 +332,10 @@ function bootstrapWonder(): void {
   btnCopyPrompt.addEventListener('click', async () => {
     const p = buildWonderAiPrompt(registry.getActiveEntry().name);
     if (await copyToClipboard(p)) {
-      btnCopyPrompt.textContent = '✅ 已复制';
+      btnCopyPrompt.textContent = '已复制';
       showToast('已复制 Switch 惊奇版完整 AI 开发提示词！');
       window.setTimeout(() => {
-        btnCopyPrompt.textContent = '📋 AI 提示词';
+        btnCopyPrompt.textContent = '提示词';
       }, 1500);
     } else {
       botModal.openPromptPreview(p);

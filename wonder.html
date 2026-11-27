@@ -7,45 +7,48 @@
   </head>
   <body>
     <div class="sw-shell">
-      <!-- 顶部 Nintendo Switch 主机控制栏 -->
+      <!-- 顶部 Nintendo Switch 明快单行控制栏 -->
       <header class="sw-topbar">
-        <div class="sw-brand">
-          <span class="sw-joy-pill">SWITCH</span>
-          <span class="sw-title">超级马力欧兄弟 · 惊奇 (HD 2D)</span>
-        </div>
+        <div class="sw-topbar-group sw-brand-group">
+          <div class="sw-brand" title="Nintendo Switch · 超级马力欧兄弟 惊奇">
+            <span class="sw-logo-mark" aria-hidden="true">
+              <span class="sw-logo-left"></span>
+              <span class="sw-logo-right"></span>
+            </span>
+            <span class="sw-title">马力欧 · 惊奇</span>
+          </div>
 
-        <div class="sw-controls">
           <div class="sw-stage-group" role="group" aria-label="选择关卡">
             <button type="button" class="sw-btn active" id="btn-wonder-1-1" data-level="0" title="W1-1 水管大游行广场">
-              W1-1 水管
+              W1-1
             </button>
             <button type="button" class="sw-btn" id="btn-wonder-1-2" data-level="1" title="W1-2 落日狂奔牦牛峡谷">
-              W1-2 奔牛
+              W1-2
             </button>
             <button type="button" class="sw-btn" id="btn-wonder-4-1" data-level="2" title="W4-1 星夜失重云端塔">
-              W4-1 星夜
+              W4-1
             </button>
           </div>
 
           <label class="sw-chip" title="选择并装备 Switch 徽章技能">
-            <span>徽章:</span>
+            <span class="sw-chip-label">徽章</span>
             <select id="select-wonder-badge" aria-label="选择徽章">
-              <option value="parachute">🧢 帽子滑翔伞</option>
-              <option value="float_high">⚡ 浮力高跳</option>
-              <option value="magnet">🧲 金币磁铁</option>
+              <option value="parachute">帽子滑翔伞</option>
+              <option value="float_high">浮力高跳</option>
+              <option value="magnet">金币磁铁</option>
             </select>
           </label>
+        </div>
 
-          <button type="button" class="sw-btn" id="btn-wonder-restart" title="重开当前关卡">重开</button>
-          <button type="button" class="sw-btn" id="btn-wonder-pause" title="暂停 / 继续 (P / Esc)">暂停</button>
-          <button type="button" class="sw-btn" id="btn-wonder-sound" title="开启 / 关闭 现代合成音效与配乐">🔊 音效开</button>
+        <div class="sw-topbar-divider" aria-hidden="true"></div>
 
-          <button type="button" class="sw-btn" id="btn-wonder-ai" title="开启 / 关闭 AI 自动托管 (快捷键 T)">
-            🤖 AI 托管
+        <div class="sw-topbar-group sw-ai-group">
+          <button type="button" class="sw-btn sw-btn-ai" id="btn-wonder-ai" title="开启 / 关闭 AI 自动托管 (快捷键 T)">
+            AI 托管
           </button>
 
-          <label class="sw-chip" title="切换当前运行的 AI 脚本模型">
-            <span>模型:</span>
+          <label class="sw-chip sw-chip-model" title="切换当前运行的 AI 脚本模型">
+            <span class="sw-chip-label">模型</span>
             <select id="select-wonder-bot" aria-label="选择 AI 模型"></select>
           </label>
 
@@ -55,61 +58,115 @@
             <button type="button" class="sw-btn" data-speed="4">4x</button>
           </div>
 
-          <button type="button" class="sw-btn is-active" id="btn-wonder-ai-debug" title="显示 / 隐藏 AI 预测轨迹与状态标签">
-            👁 AI 视线开
+          <button type="button" class="sw-btn sw-btn-editor" id="btn-wonder-bot-modal" title="打开多模型脚本编辑与榜单 (快捷键 E)">
+            脚本/榜单
+          </button>
+        </div>
+
+        <div class="sw-topbar-divider" aria-hidden="true"></div>
+
+        <div class="sw-topbar-group sw-util-group">
+          <button type="button" class="sw-btn" id="btn-wonder-restart" title="重开当前关卡">重开</button>
+          <button type="button" class="sw-btn" id="btn-wonder-pause" title="暂停 / 继续 (P / Esc)">暂停</button>
+          <button type="button" class="sw-btn" id="btn-wonder-sound" title="开启 / 关闭 音效与配乐">音效开</button>
+          <button type="button" class="sw-btn is-active" id="btn-wonder-ai-debug" title="显示 / 隐藏 AI 预测轨迹">
+            视线开
           </button>
           <button type="button" class="sw-btn sw-btn-accent" id="btn-wonder-copy-prompt" title="复制 Switch 惊奇版 AI 开发提示词">
-            📋 AI 提示词
-          </button>
-          <button type="button" class="sw-btn sw-btn-editor" id="btn-wonder-bot-modal" title="打开多模型脚本编辑与榜单 (快捷键 E)">
-            ✏️ 脚本 / 榜单
+            提示词
           </button>
 
-          <a class="sw-btn sw-link-fc" href="./mario.html" title="切换至 FC 红白机 5 大经典关">
-            🍄 FC 红白机
-          </a>
-          <a class="sw-btn sw-link-tank" href="./" title="返回 TANK ARENA 坦克大乱斗">
-            🛡 坦克竞技场
-          </a>
+          <a class="sw-btn sw-link-fc" href="./mario.html" title="切换至 FC 红白机 5 大经典关">FC 版</a>
+          <a class="sw-btn sw-link-tank" href="./" title="返回 TANK ARENA 坦克大乱斗">坦克</a>
         </div>
       </header>
 
-      <!-- Switch 红蓝 Joy-Con 掌机主屏幕 -->
+      <!-- 主体：Nintendo Switch OLED 实机外观 -->
       <main class="sw-console-body">
-        <div class="sw-joycon left" aria-hidden="true">
-          <div class="jc-stick"></div>
-          <div class="jc-dpad"><span></span><span></span><span></span><span></span></div>
-          <div class="jc-capture"></div>
-        </div>
+        <div class="sw-console-unit">
+          <!-- 左侧 Neon Blue Joy-Con -->
+          <div class="sw-joycon left">
+            <div class="jc-shoulder" aria-hidden="true"></div>
+            <div class="jc-top-row left-align">
+              <span class="jc-minus" aria-hidden="true"></span>
+            </div>
 
-        <div class="sw-screen-bezel">
-          <canvas id="wonder-canvas" width="960" height="540"></canvas>
-        </div>
+            <div class="jc-stick" aria-hidden="true">
+              <span class="jc-stick-cap"></span>
+            </div>
 
-        <div class="sw-joycon right" aria-hidden="true">
-          <div class="jc-abxy"><span>X</span><span>Y</span><span>A</span><span>B</span></div>
-          <div class="jc-stick"></div>
-          <div class="jc-home"></div>
+            <!-- 正十字菱形方向圆键（真实可点击操控） -->
+            <div class="jc-diamond" role="group" aria-label="左侧方向键">
+              <button type="button" class="jc-round-btn d-up" data-key="jump" title="跳跃 (W / ↑)">▲</button>
+              <button type="button" class="jc-round-btn d-left" data-key="left" title="向左 (A / ←)">◀</button>
+              <button type="button" class="jc-round-btn d-right" data-key="right" title="向右 (D / →)">▶</button>
+              <button type="button" class="jc-round-btn d-down" data-key="down" title="下蹲 (S / ↓)">▼</button>
+            </div>
+
+            <div class="jc-bottom-row left-align" aria-hidden="true">
+              <span class="jc-capture"><span class="jc-capture-dot"></span></span>
+            </div>
+          </div>
+
+          <!-- 中间 Switch OLED 超窄黑框镜面屏幕 -->
+          <div class="sw-screen-bezel">
+            <div class="sw-glass-sheen" aria-hidden="true"></div>
+            <div class="sw-screen-viewport">
+              <canvas id="wonder-canvas" width="960" height="540"></canvas>
+            </div>
+            <div class="sw-speaker-slots" aria-hidden="true">
+              <span class="sw-speaker-groove"></span>
+              <span class="sw-speaker-groove"></span>
+            </div>
+          </div>
+
+          <!-- 右侧 Neon Red Joy-Con -->
+          <div class="sw-joycon right">
+            <div class="jc-shoulder" aria-hidden="true"></div>
+            <div class="jc-top-row right-align">
+              <span class="jc-plus" aria-hidden="true"></span>
+            </div>
+
+            <!-- 正菱形排列 X / Y / A / B 实体圆键（真实可点击操控） -->
+            <div class="jc-diamond" role="group" aria-label="右侧动作按键">
+              <button type="button" class="jc-round-btn d-up" data-key="jump" title="跳跃 (W / Space)">X</button>
+              <button type="button" class="jc-round-btn d-left" data-key="action" title="挥象鼻 / 火球 (F / Z / X)">Y</button>
+              <button type="button" class="jc-round-btn d-right" data-key="jump" title="跳跃 / 滑翔 (Space / W)">A</button>
+              <button type="button" class="jc-round-btn d-down" data-key="action" title="挥象鼻 / 动作 (F / Z / X)">B</button>
+            </div>
+
+            <div class="jc-stick" aria-hidden="true">
+              <span class="jc-stick-cap"></span>
+            </div>
+
+            <div class="jc-bottom-row right-align" aria-hidden="true">
+              <span class="jc-home"><span class="jc-home-house"></span></span>
+            </div>
+          </div>
         </div>
       </main>
 
-      <!-- 底部触控/键位控制条 -->
+      <!-- 底部纤薄浅色控制提示条（窄屏自动展开移动端触控按键） -->
       <footer class="sw-bottom-bar">
-        <div class="sw-pad-cluster">
+        <div class="sw-mobile-pad">
           <button type="button" class="pad-key" data-key="left" title="向左移动 (A / ←)">◀</button>
           <button type="button" class="pad-key" data-key="down" title="下蹲 (S / ↓)">▼</button>
           <button type="button" class="pad-key" data-key="right" title="向右移动 (D / →)">▶</button>
         </div>
 
         <div class="sw-center-hint">
-          <button type="button" class="pad-start" id="btn-wonder-start">START / 开始 (Enter)</button>
+          <button type="button" class="pad-start" id="btn-wonder-start">开始游戏 (Enter)</button>
           <div class="sw-key-hints">
-            <code>A/D/←/→</code> 移动 · <code>W/↑/Space</code> 跳/滑翔/蹬墙 · <code>Shift/J</code> 冲刺 ·
-            <code>F/Z/X</code> 挥象鼻/发火球 · <code>T</code> AI 托管 · <code>E</code> 编辑榜单
+            <span><code>A/D/←/→</code> 移动</span>
+            <span><code>Space/W</code> 跳跃·滑翔·蹬墙</span>
+            <span><code>Shift</code> 冲刺</span>
+            <span><code>F/Z/X</code> 象鼻·火球</span>
+            <span><code>T</code> AI 托管</span>
+            <span><code>E</code> 脚本榜单</span>
           </div>
         </div>
 
-        <div class="sw-pad-cluster">
+        <div class="sw-mobile-pad">
           <button type="button" class="pad-action b" data-key="action" title="挥舞大象鼻 / 发射火球 (F / Z / X)">
             Y/B<span>象鼻/火球</span>
           </button>

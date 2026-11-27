@@ -544,6 +544,21 @@ export class WonderEngine {
         if (p.onGround) {
           p.skidding = true;
           p.vx += effectiveDir * SKID_DECEL * dt;
+          if (Math.abs(p.vx) > 95 && this.tick % 3 === 0) {
+            const smokeX = p.x + p.w * 0.5 - effectiveDir * (p.w * 0.35);
+            this.particles.push({
+              x: smokeX,
+              y: p.y + p.h - 2,
+              vx: -effectiveDir * (45 + (this.tick % 4) * 14),
+              vy: -32 - (this.tick % 3) * 14,
+              size: 7.5,
+              color: '#ffffff',
+              life: 0.32,
+              maxLife: 0.32,
+              gravity: -18,
+              kind: 'dust',
+            });
+          }
         } else {
           p.vx += effectiveDir * AIR_ACCEL * dt;
         }
@@ -614,6 +629,22 @@ export class WonderEngine {
       p.squashX = 0.78;
       p.squashY = 1.26;
       this.audio.playJump(p.power !== 'small', this.badge === 'float_high');
+      const jumpFootX = p.x + p.w * 0.5;
+      const jumpFootY = p.y + p.h - 1;
+      for (const dirSign of [-1, -0.4, 0.4, 1]) {
+        this.particles.push({
+          x: jumpFootX + dirSign * 6,
+          y: jumpFootY,
+          vx: dirSign * 65 - p.vx * 0.15,
+          vy: -28 - Math.abs(dirSign) * 18,
+          size: 6.5,
+          color: '#ffffff',
+          life: 0.28,
+          maxLife: 0.28,
+          gravity: -12,
+          kind: 'dust',
+        });
+      }
       this.triggerHoppycatsNearPlayer();
     } else if (p.jumpBufferTimer > 0 && !p.onGround && p.wallCoyoteTimer > 0 && p.lastWallDir !== 0) {
       p.vx = -p.lastWallDir * WALL_JUMP_VX;
@@ -679,12 +710,43 @@ export class WonderEngine {
       p.vy = GLIDE_FALL_SPEED;
     }
 
+    if (p.onWall !== 0 && p.vy > 35 && this.tick % 5 === 0) {
+      this.particles.push({
+        x: p.onWall === 1 ? p.x + p.w : p.x,
+        y: p.y + p.h * 0.45,
+        vx: -p.onWall * (24 + (this.tick % 3) * 8),
+        vy: -38,
+        size: 6,
+        color: '#f8fafc',
+        life: 0.3,
+        maxLife: 0.3,
+        gravity: -10,
+        kind: 'dust',
+      });
+    }
+
     this.movePlayerHorizontal(dt);
     this.movePlayerVertical(dt);
 
     if (!wasOnGround && p.onGround) {
       p.squashX = 1.28;
       p.squashY = 0.74;
+      const landX = p.x + p.w * 0.5;
+      const landY = p.y + p.h - 1;
+      for (const dirSign of [-1, -0.5, 0, 0.5, 1]) {
+        this.particles.push({
+          x: landX + dirSign * 7,
+          y: landY,
+          vx: dirSign * 85,
+          vy: -18 - (1 - Math.abs(dirSign)) * 22,
+          size: 7.2,
+          color: '#ffffff',
+          life: 0.34,
+          maxLife: 0.34,
+          gravity: -16,
+          kind: 'dust',
+        });
+      }
     }
 
     if (p.x < this.cameraX) {
@@ -694,6 +756,20 @@ export class WonderEngine {
 
     if (p.onGround && Math.abs(p.vx) > 8) {
       p.animTimer += dt * (1.2 + Math.abs(p.vx) / WALK_MAX_SPEED);
+      if (Math.abs(p.vx) > WALK_MAX_SPEED + 25 && this.tick % 7 === 0) {
+        this.particles.push({
+          x: p.x + p.w * 0.5 - Math.sign(p.vx) * 10,
+          y: p.y + p.h - 2,
+          vx: -Math.sign(p.vx) * 40,
+          vy: -22,
+          size: 6.2,
+          color: '#ffffff',
+          life: 0.28,
+          maxLife: 0.28,
+          gravity: -15,
+          kind: 'dust',
+        });
+      }
     } else if (p.onGround) {
       p.animTimer = 0;
     }
