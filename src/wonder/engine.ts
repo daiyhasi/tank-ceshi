@@ -1,12 +1,19 @@
 import { WonderSoundEngine } from './audio';
 import {
   AIR_ACCEL,
+  BEAT_INTERVAL_NORMAL,
+  BEAT_INTERVAL_WONDER,
+  BOUNCE_NOTE_HIGH_VEL,
+  BOUNCE_NOTE_VEL,
   BULRUSH_CHARGE_SPEED,
   BULRUSH_PATROL_SPEED,
   COYOTE_TIME,
+  DASH_PAD_MAX_SPEED,
   FIREBALL_BOUNCE_VEL,
   FIREBALL_GRAVITY,
   FIREBALL_SPEED,
+  FIREBAR_BALL_HITBOX_HALF,
+  FIREBAR_WONDER_SPEED_MULT,
   FLAG_SCORES,
   FLOAT_HIGH_JUMP_MULT,
   FRICTION_DECEL,
@@ -34,6 +41,7 @@ import {
   MAX_FALL_SPEED,
   MAX_FIREBALLS,
   MUSHROOM_SPEED,
+  RHYTHM_FRENZY_GRAVITY_SCALE,
   RUN_ACCEL,
   RUN_JUMP_VEL,
   RUN_MAX_SPEED,
@@ -54,10 +62,12 @@ import {
   WONDER_LEVEL_COUNT,
 } from './constants';
 import { createWonderLevel, wonderTileKey } from './levels';
+import { stepFireBarState } from './firebarMath';
 import {
   WonderBadge,
   WonderBumpingTile,
   WonderEnemy,
+  WonderFireBar,
   WonderFireball,
   WonderFloatingText,
   WonderGamePhase,
@@ -94,7 +104,9 @@ export function isWonderSolidTile(t: WonderTileType): boolean {
     t === WonderTileType.PIPE_TL ||
     t === WonderTileType.PIPE_TR ||
     t === WonderTileType.PIPE_BL ||
-    t === WonderTileType.PIPE_BR
+    t === WonderTileType.PIPE_BR ||
+    t === WonderTileType.BOUNCE_NOTE ||
+    t === WonderTileType.DASH_PAD
   );
 }
 
@@ -129,8 +141,16 @@ export class WonderEngine {
   private wonderTransition = 0;
   private wonderShockwave = 0;
 
+  private beatPhase: 'red' | 'blue' = 'red';
+  private beatTimer = 0;
+  private lastBeatWarnStep = -1;
+  private levelHasBeatTiles = false;
+  private checkpointActivated = false;
+  private dashBoostCooldown = 0;
+
   private player: WonderPlayer = this.createDefaultPlayer(0, 0);
   private enemies: WonderEnemy[] = [];
+  private fireBars: WonderFireBar[] = [];
   private items: WonderItem[] = [];
   private fireballs: WonderFireball[] = [];
   private bumpingTiles: WonderBumpingTile[] = [];
@@ -203,10 +223,72 @@ export class WonderEngine {
     p.squashY = 0.8;
   }
 
-  private loadLevelData(index: number, keepPower: WonderPower, resetStats: boolean): void {
+  private isTileSolidNow(t: WonderTileType): boolean {
+    if (t === WonderTileType.BEAT_RED) return this.beatPhase === 'red';
+    if (t === WonderTileType.BEAT_BLUE) return this.beatPhase === 'blue';
+    return isWonderSolidTile(t);
+  }
+
+  private getFireBarSpeedMult(): number {
+    return this.wonderActive && this.level.wonderEffect === 'rhythm_frenzy'
+      ? FIREBAR_WONDER_SPEED_MULT
+      : 1;
+  }
+
+  private getCurrentBeatInterval(): number {
+    return this.wonderActive && this.level.wonderEffect === 'rhythm_frenzy'
+      ? BEAT_INTERVAL_WONDER
+      : BEAT_INTERVAL_NORMAL;
+  }
+
+  private getCurrentGravityScale(): number {
+    if (!this.wonderActive) return 1;
+    if (this.level.wonderEffect === 'low_gravity') return LOW_GRAVITY_SCALE;
+    if (this.level.wonderEffect === 'rhythm_frenzy') return RHYTHM_FRENZY_GRAVITY_SCALE;
+    return 1;
+  }
+
+  private loadLevelData(
+    index: number,
+    keepPower: WonderPower,
+    resetStats: boolean,
+    respawnFromCheckpoint = false
+  ): void {
     this.levelIndex = Math.max(0, Math.min(WONDER_LEVEL_COUNT - 1, index));
     this.level = createWonderLevel(this.levelIndex);
-    this.enemies = this.level.enemies.map((e) => ({ ...e }));
+    this.levelHasBeatTiles = this.level.tiles.some(
+      (t) => t === WonderTileType.BEAT_RED || t === WonderTileType.BEAT_BLUE
+    );
+
+    if (!respawnFromCheckpoint) {
+      this.checkpointActivated = false;
+    }
+
+    const useCp = Boolean(respawnFromCheckpoint && this.checkpointActivated && this.level.checkpoint);
+    const spawnX = useCp && this.level.checkpoint ? this.level.checkpoint.x : this.level.startX;
+    const spawnFootY =
+      useCp && this.level.checkpoint
+        ? this.level.checkpoint.y
+        : this.level.startY + MARIO_SMALL_HEIGHT;
+
+    if (useCp && this.level.checkpoint) {
+      this.level.checkpoint.activated = true;
+    }
+
+    this.enemies = this.level.enemies
+      .filter((e) => !useCp || e.x >= spawnX - 36)
+      .map((e) => ({ ...e }));
+    this.fireBars = this.level.fireBars.map((fb) => {
+      const next: WonderFireBar = {
+        ...fb,
+        mode: fb.mode ?? 'steady',
+        baseAngle: fb.baseAngle ?? fb.angle,
+        cycleTimer: fb.cycleTimer ?? 0,
+        currentSpeedMult: 1,
+      };
+      stepFireBarState(next, 0, 1, this.beatPhase);
+      return next;
+    });
     this.items = [];
     this.fireballs = [];
     this.bumpingTiles = [];
@@ -222,7 +304,8 @@ export class WonderEngine {
 
     this.time = this.level.initialTime;
     this.timeAccum = 0;
-    this.cameraX = 0;
+    const maxCam = Math.max(0, this.level.cols * TILE - VIEW_W);
+    this.cameraX = useCp ? Math.max(0, Math.min(maxCam, spawnX - VIEW_W * 0.36)) : 0;
     this.flagY = this.level.flagTopRow * TILE + 8;
     this.castleFlagOffset = 0;
     this.marioVisible = true;
@@ -230,11 +313,14 @@ export class WonderEngine {
     this.wonderTimer = 0;
     this.wonderTransition = 0;
     this.wonderShockwave = 0;
+    this.beatPhase = 'red';
+    this.beatTimer = 0;
+    this.lastBeatWarnStep = -1;
+    this.dashBoostCooldown = 0;
     this.audio.resetMusic();
 
-    const startFootY = this.level.startY + MARIO_SMALL_HEIGHT;
     const dim = this.sizeForPower(keepPower, false);
-    this.player = this.createDefaultPlayer(this.level.startX, startFootY - dim.h, keepPower);
+    this.player = this.createDefaultPlayer(spawnX, spawnFootY - dim.h, keepPower);
   }
 
   setBadge(badge: WonderBadge): void {
@@ -321,7 +407,7 @@ export class WonderEngine {
           this.phase = 'GAME_OVER';
           this.audio.playGameOver();
         } else {
-          this.loadLevelData(this.levelIndex, 'small', false);
+          this.loadLevelData(this.levelIndex, 'small', false, this.checkpointActivated);
           this.phase = 'STAGE_INTRO';
           this.phaseTimer = STAGE_INTRO_DURATION;
         }
@@ -415,6 +501,7 @@ export class WonderEngine {
       }
     }
 
+    this.updateBeatCycle(dt);
     this.updateBumpingTiles(dt);
     this.updateMovingPipes(dt);
     this.updatePlayer(dt, input);
@@ -424,6 +511,9 @@ export class WonderEngine {
     this.updateItems(dt);
     this.updateFireballs(dt);
     this.updateEnemies(dt);
+    if (this.phase !== 'PLAYING') return;
+
+    this.updateFireBars(dt);
     if (this.phase !== 'PLAYING') return;
 
     this.updateParticlesAndTexts(dt);
@@ -492,6 +582,7 @@ export class WonderEngine {
   }
 
   private updatePlayer(dt: number, input: WonderInputState): void {
+    if (this.dashBoostCooldown > 0) this.dashBoostCooldown = Math.max(0, this.dashBoostCooldown - dt);
     const p = this.player;
     const wasOnGround = p.onGround;
     if (p.invincibleTimer > 0) p.invincibleTimer = Math.max(0, p.invincibleTimer - dt);
@@ -699,8 +790,8 @@ export class WonderEngine {
       });
     }
 
-    // 重力（星夜低重力奇变 * 浮力微调）
-    const gravScale = this.wonderActive && this.level.wonderEffect === 'low_gravity' ? LOW_GRAVITY_SCALE : 1;
+    // 重力（星夜低重力 / 特级关节拍狂欢微重力）
+    const gravScale = this.getCurrentGravityScale();
     const baseGrav = p.vy < 0 && input.jumpHeld ? GRAVITY_HOLD : GRAVITY_FALL;
     p.vy = Math.min(MAX_FALL_SPEED, p.vy + baseGrav * gravScale * dt);
 
@@ -726,7 +817,43 @@ export class WonderEngine {
     }
 
     this.movePlayerHorizontal(dt);
-    this.movePlayerVertical(dt);
+    this.movePlayerVertical(dt, input.jumpHeld);
+
+    // 地面踩踏冲刺加速带：瞬间助推至 DASH_PAD_MAX_SPEED 并喷青金星尘
+    if (p.onGround) {
+      const botRow = Math.floor((p.y + p.h + 2) / TILE);
+      const lc = Math.floor((p.x + 2) / TILE);
+      const rc = Math.floor((p.x + p.w - 2) / TILE);
+      let onDashPad = false;
+      for (let c = lc; c <= rc; c++) {
+        if (this.getTile(c, botRow) === WonderTileType.DASH_PAD) {
+          onDashPad = true;
+          break;
+        }
+      }
+      if (onDashPad && !input.left) {
+        p.facing = 1;
+        if (p.vx < DASH_PAD_MAX_SPEED) p.vx = DASH_PAD_MAX_SPEED;
+        if (this.dashBoostCooldown <= 0) {
+          this.dashBoostCooldown = 0.35;
+          this.audio.playDashBoost();
+        }
+        if (this.tick % 3 === 0) {
+          this.particles.push({
+            x: p.x + 2,
+            y: p.y + p.h - 4,
+            vx: -140,
+            vy: -35 - (this.tick % 3) * 14,
+            size: 5.5,
+            color: this.tick % 6 === 0 ? '#fde047' : '#38bdf8',
+            life: 0.35,
+            maxLife: 0.35,
+            gravity: 20,
+            kind: 'spark',
+          });
+        }
+      }
+    }
 
     if (!wasOnGround && p.onGround) {
       p.squashX = 1.28;
@@ -840,7 +967,7 @@ export class WonderEngine {
     if (p.vx > 0) {
       const rightCol = Math.floor((p.x + p.w) / TILE);
       for (let r = topRow; r <= botRow; r++) {
-        if (isWonderSolidTile(this.getTile(rightCol, r))) {
+        if (this.isTileSolidNow(this.getTile(rightCol, r))) {
           p.x = rightCol * TILE - p.w;
           p.vx = 0;
           break;
@@ -849,7 +976,7 @@ export class WonderEngine {
     } else if (p.vx < 0) {
       const leftCol = Math.floor(p.x / TILE);
       for (let r = topRow; r <= botRow; r++) {
-        if (isWonderSolidTile(this.getTile(leftCol, r))) {
+        if (this.isTileSolidNow(this.getTile(leftCol, r))) {
           p.x = (leftCol + 1) * TILE;
           p.vx = 0;
           break;
@@ -858,7 +985,7 @@ export class WonderEngine {
     }
   }
 
-  private movePlayerVertical(dt: number): void {
+  private movePlayerVertical(dt: number, jumpHeld = false): void {
     const p = this.player;
     const prevY = p.y;
     p.y += p.vy * dt;
@@ -869,21 +996,45 @@ export class WonderEngine {
 
     if (p.vy >= 0) {
       const botRow = Math.floor((p.y + p.h) / TILE);
+      let bounceCol = -1;
+      let landedCol = -1;
       for (let c = leftCol; c <= rightCol; c++) {
         const t = this.getTile(c, botRow);
-        if (isWonderSolidTile(t)) {
-          p.y = botRow * TILE - p.h;
-          p.vy = 0;
-          p.onGround = true;
+        if (t === WonderTileType.BOUNCE_NOTE) {
+          bounceCol = c;
           break;
         }
-        // 单向穿行云朵平台判定：只有上一帧脚底在云顶之上时才能站上
-        if (t === WonderTileType.CLOUD_PLATFORM && prevY + p.h <= botRow * TILE + 8) {
-          p.y = botRow * TILE - p.h;
-          p.vy = 0;
-          p.onGround = true;
-          break;
+        if (this.isTileSolidNow(t)) {
+          if (landedCol === -1) landedCol = c;
+        } else if (t === WonderTileType.CLOUD_PLATFORM && prevY + p.h <= botRow * TILE + 8) {
+          if (landedCol === -1) landedCol = c;
         }
+      }
+
+      if (bounceCol !== -1) {
+        p.y = botRow * TILE - p.h;
+        p.vy = jumpHeld ? BOUNCE_NOTE_HIGH_VEL : BOUNCE_NOTE_VEL;
+        p.onGround = false;
+        p.gliding = false;
+        p.squashX = 0.72;
+        p.squashY = 1.32;
+        this.bumpingTiles.push({ col: bounceCol, row: botRow, timer: 0, duration: 0.22 });
+        this.audio.playBounceNote(jumpHeld);
+        this.spawnBurst(
+          bounceCol * TILE + TILE * 0.5,
+          botRow * TILE,
+          ['#f472b6', '#fde047', '#38bdf8'],
+          5,
+          'note',
+          130
+        );
+        return;
+      }
+
+      if (landedCol !== -1) {
+        p.y = botRow * TILE - p.h;
+        p.vy = 0;
+        p.onGround = true;
       }
 
       // 活水管平台站立判定
@@ -907,7 +1058,7 @@ export class WonderEngine {
       const hitCols: number[] = [];
       for (let c = leftCol; c <= rightCol; c++) {
         const t = this.getTile(c, topRow);
-        if (isWonderSolidTile(t) || t === WonderTileType.HIDDEN) {
+        if (this.isTileSolidNow(t) || t === WonderTileType.HIDDEN) {
           hitCols.push(c);
         }
       }
@@ -919,11 +1070,11 @@ export class WonderEngine {
           if (t !== WonderTileType.HIDDEN) {
             const tileLeft = hc * TILE;
             const tileRight = (hc + 1) * TILE;
-            if (p.x + p.w - tileLeft <= 8 && !isWonderSolidTile(this.getTile(hc - 1, topRow))) {
+            if (p.x + p.w - tileLeft <= 8 && !this.isTileSolidNow(this.getTile(hc - 1, topRow))) {
               p.x = tileLeft - p.w;
               return;
             }
-            if (tileRight - p.x <= 8 && !isWonderSolidTile(this.getTile(hc + 1, topRow))) {
+            if (tileRight - p.x <= 8 && !this.isTileSolidNow(this.getTile(hc + 1, topRow))) {
               p.x = tileRight;
               return;
             }
@@ -956,7 +1107,7 @@ export class WonderEngine {
     const c2 = Math.floor((p.x + p.w - 2) / TILE);
     const botRow = Math.floor((p.y + p.h) / TILE);
     for (let c = c1; c <= c2; c++) {
-      if (isWonderSolidTile(this.getTile(c, botRow))) {
+      if (this.isTileSolidNow(this.getTile(c, botRow))) {
         p.y = botRow * TILE - p.h;
         p.vy = 0;
         p.onGround = true;
@@ -972,7 +1123,7 @@ export class WonderEngine {
     const r2 = Math.floor((y + h - 1) / TILE);
     for (let r = r1; r <= r2; r++) {
       for (let c = c1; c <= c2; c++) {
-        if (isWonderSolidTile(this.getTile(c, r))) return true;
+        if (this.isTileSolidNow(this.getTile(c, r))) return true;
       }
     }
     return false;
@@ -1154,6 +1305,22 @@ export class WonderEngine {
       this.spawnBurst(ws.x + 18, ws.y + 18, ['#38bdf8', '#4ade80', '#fde047', '#fb7185'], 22, 'confetti', 290);
     }
 
+    // 4.5. 中途存盘旗激活（免费升超级形态 + 放彩花 + 记录重生点）
+    const cp = this.level.checkpoint;
+    if (
+      cp &&
+      !cp.activated &&
+      aabbOverlap(p.x, p.y, p.w, p.h, cp.x - 16, cp.y - 104, 44, 108)
+    ) {
+      cp.activated = true;
+      this.checkpointActivated = true;
+      if (p.power === 'small') this.applyPlayerPower('super');
+      this.audio.playCheckpoint();
+      this.score += 1000;
+      this.floatingTexts.push({ x: cp.x + 8, y: cp.y - 54, text: 'CHECKPOINT! +1000', color: '#fde047', life: 1.25 });
+      this.spawnBurst(cp.x + 12, cp.y - 36, ['#e60012', '#fde047', '#38bdf8', '#ffffff'], 16, 'confetti', 220);
+    }
+
     // 5. 闲聊花靠近触发对白
     for (const tf of this.level.talkingFlowers) {
       if (tf.spokenTimer > 0) {
@@ -1165,8 +1332,62 @@ export class WonderEngine {
     }
   }
 
+  private updateBeatCycle(dt: number): void {
+    const interval = this.getCurrentBeatInterval();
+    this.beatTimer += dt;
+
+    const timeLeft = interval - this.beatTimer;
+    if (timeLeft > 0 && timeLeft <= 0.45) {
+      const warnStep = Math.floor((0.45 - timeLeft) / 0.15);
+      if (warnStep > this.lastBeatWarnStep && warnStep <= 2) {
+        this.lastBeatWarnStep = warnStep;
+        if (this.levelHasBeatTiles) {
+          this.audio.playBeatTick(warnStep);
+        }
+      }
+    }
+
+    if (this.beatTimer >= interval) {
+      this.beatTimer -= interval;
+      this.beatPhase = this.beatPhase === 'red' ? 'blue' : 'red';
+      this.lastBeatWarnStep = -1;
+      if (this.levelHasBeatTiles) {
+        this.audio.playBeatSwitch();
+      }
+
+      // 若切换变实的节拍砖刚好覆盖住马里奥脚部/下半身，柔和上推至砖顶防止嵌入卡死
+      const p = this.player;
+      const newlySolid =
+        this.beatPhase === 'red' ? WonderTileType.BEAT_RED : WonderTileType.BEAT_BLUE;
+      const lc = Math.floor((p.x + 2) / TILE);
+      const rc = Math.floor((p.x + p.w - 2) / TILE);
+      const tr = Math.floor((p.y + 4) / TILE);
+      const br = Math.floor((p.y + p.h - 2) / TILE);
+      for (let r = br; r >= tr; r--) {
+        let hitBeat = false;
+        for (let c = lc; c <= rc; c++) {
+          if (this.getTile(c, r) === newlySolid) {
+            hitBeat = true;
+            break;
+          }
+        }
+        if (hitBeat) {
+          const newY = r * TILE - p.h;
+          if (!this.rectCollidesSolid(p.x, newY, p.w, p.h)) {
+            p.y = newY;
+            if (p.vy > 0) p.vy = 0;
+            p.onGround = true;
+          }
+          break;
+        }
+      }
+    }
+  }
+
   private updateMovingPipes(dt: number): void {
-    const isCrawlingWonder = this.wonderActive && this.level.wonderEffect === 'crawling_pipes';
+    const isCrawlingWonder =
+      this.wonderActive &&
+      (this.level.wonderEffect === 'crawling_pipes' || this.level.wonderEffect === 'rhythm_frenzy');
     const speedMult = isCrawlingWonder ? 1.55 : 1;
     const ampMult = isCrawlingWonder ? 1.4 : 0.7;
 
@@ -1251,7 +1472,7 @@ export class WonderEngine {
         item.x += item.vx * dt;
         const wallCol = item.vx > 0 ? Math.floor((item.x + item.w) / TILE) : Math.floor(item.x / TILE);
         const rMid = Math.floor((item.y + item.h * 0.5) / TILE);
-        if (isWonderSolidTile(this.getTile(wallCol, rMid))) {
+        if (this.isTileSolidNow(this.getTile(wallCol, rMid))) {
           item.x = item.vx > 0 ? wallCol * TILE - item.w : (wallCol + 1) * TILE;
           item.vx = -item.vx;
         }
@@ -1262,7 +1483,7 @@ export class WonderEngine {
         const c2 = Math.floor((item.x + item.w - 2) / TILE);
         for (let c = c1; c <= c2; c++) {
           const t = this.getTile(c, botRow);
-          if (isWonderSolidTile(t) || t === WonderTileType.CLOUD_PLATFORM) {
+          if (this.isTileSolidNow(t) || t === WonderTileType.CLOUD_PLATFORM) {
             item.y = botRow * TILE - item.h;
             item.vy = 0;
             break;
@@ -1306,7 +1527,7 @@ export class WonderEngine {
       fb.x += fb.vx * dt;
       const wallCol = fb.vx > 0 ? Math.floor((fb.x + 14) / TILE) : Math.floor(fb.x / TILE);
       const rMid = Math.floor((fb.y + 7) / TILE);
-      if (isWonderSolidTile(this.getTile(wallCol, rMid))) {
+      if (this.isTileSolidNow(this.getTile(wallCol, rMid))) {
         this.spawnBurst(fb.x + 7, fb.y + 7, ['#fb923c', '#fde047'], 5);
         this.fireballs.splice(i, 1);
         continue;
@@ -1316,7 +1537,7 @@ export class WonderEngine {
       fb.y += fb.vy * dt;
       const botRow = Math.floor((fb.y + 14) / TILE);
       const col = Math.floor((fb.x + 7) / TILE);
-      if (fb.vy > 0 && isWonderSolidTile(this.getTile(col, botRow))) {
+      if (fb.vy > 0 && this.isTileSolidNow(this.getTile(col, botRow))) {
         fb.y = botRow * TILE - 14;
         fb.vy = FIREBALL_BOUNCE_VEL;
       }
@@ -1350,7 +1571,7 @@ export class WonderEngine {
     }
 
     const p = this.player;
-    const gravScale = this.wonderActive && this.level.wonderEffect === 'low_gravity' ? LOW_GRAVITY_SCALE : 1;
+    const gravScale = this.getCurrentGravityScale();
 
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
@@ -1397,7 +1618,11 @@ export class WonderEngine {
 
       if (e.kind === 'bulrush') {
         const rushNow =
-          e.charging && (this.wonderActive && this.level.wonderEffect === 'bulrush_stampede' || e.charging);
+          e.charging &&
+          ((this.wonderActive &&
+            (this.level.wonderEffect === 'bulrush_stampede' ||
+              this.level.wonderEffect === 'rhythm_frenzy')) ||
+            e.charging);
         if (rushNow && Math.abs(e.vx) < BULRUSH_CHARGE_SPEED * 0.9) {
           e.vx = (e.facing || 1) * BULRUSH_CHARGE_SPEED;
         }
@@ -1414,7 +1639,7 @@ export class WonderEngine {
             this.setTile(frontCol, r, WonderTileType.EMPTY);
             this.audio.playBreakBrick();
             this.spawnBurst(frontCol * TILE + 18, r * TILE + 18, ['#c2410c', '#fed7aa'], 6);
-          } else if (isWonderSolidTile(tile)) {
+          } else if (this.isTileSolidNow(tile)) {
             e.x = e.vx > 0 ? frontCol * TILE - e.w : (frontCol + 1) * TILE;
             e.vx = -e.vx;
             break;
@@ -1436,7 +1661,7 @@ export class WonderEngine {
         const rTop = Math.floor((e.y + 4) / TILE);
         const rBot = Math.floor((e.y + e.h - 4) / TILE);
         for (let r = rTop; r <= rBot; r++) {
-          if (isWonderSolidTile(this.getTile(checkCol, r))) {
+          if (this.isTileSolidNow(this.getTile(checkCol, r))) {
             e.x = e.vx > 0 ? checkCol * TILE - e.w : (checkCol + 1) * TILE;
             e.vx = -e.vx;
             break;
@@ -1453,7 +1678,7 @@ export class WonderEngine {
         const c2 = Math.floor((e.x + e.w - 2) / TILE);
         for (let c = c1; c <= c2; c++) {
           const t = this.getTile(c, botRow);
-          if (isWonderSolidTile(t) || t === WonderTileType.CLOUD_PLATFORM) {
+          if (this.isTileSolidNow(t) || t === WonderTileType.CLOUD_PLATFORM) {
             e.y = botRow * TILE - e.h;
             e.vy = 0;
             break;
@@ -1579,6 +1804,45 @@ export class WonderEngine {
     e.y = base - (44 - offset);
   }
 
+  private updateFireBars(dt: number): void {
+    const p = this.player;
+    const speedMult = this.getFireBarSpeedMult();
+    for (const fb of this.fireBars) {
+      stepFireBarState(fb, dt, speedMult, this.beatPhase);
+      if (p.invincibleTimer > 0) continue;
+      const reach = (fb.balls - 1) * fb.spacing + 24;
+      if (fb.pivotX < this.cameraX - reach - 80 || fb.pivotX > this.cameraX + VIEW_W + reach + 80) {
+        continue;
+      }
+      for (let arm = 0; arm < fb.arms; arm++) {
+        const armAngle = fb.angle + (arm * Math.PI * 2) / fb.arms;
+        const cosA = Math.cos(armAngle);
+        const sinA = Math.sin(armAngle);
+        // k = 0 嵌于旋转石墩底座中心，仅外臂火球（k >= 1）参与伤害碰撞判定
+        for (let k = 1; k < fb.balls; k++) {
+          const bx = fb.pivotX + cosA * k * fb.spacing;
+          const by = fb.pivotY + sinA * k * fb.spacing;
+          if (
+            aabbOverlap(
+              p.x + 4,
+              p.y + 4,
+              p.w - 8,
+              p.h - 8,
+              bx - FIREBAR_BALL_HITBOX_HALF,
+              by - FIREBAR_BALL_HITBOX_HALF,
+              FIREBAR_BALL_HITBOX_HALF * 2,
+              FIREBAR_BALL_HITBOX_HALF * 2
+            )
+          ) {
+            this.spawnBurst(bx, by, ['#fef08a', '#fb923c', '#ef4444'], 10, 'spark', 180);
+            this.damageMario();
+            return;
+          }
+        }
+      }
+    }
+  }
+
   private damageMario(): void {
     const p = this.player;
     if (p.power === 'elephant' || p.power === 'fire') {
@@ -1655,6 +1919,7 @@ export class WonderEngine {
   }
 
   getSnapshot(): WonderSnapshot {
+    const interval = this.getCurrentBeatInterval();
     return {
       phase: this.phase,
       levelIndex: this.levelIndex,
@@ -1677,6 +1942,10 @@ export class WonderEngine {
       wonderTransition: this.wonderTransition,
       wonderShockwave: this.wonderShockwave,
       wonderSeedCollected: this.level.wonderSeed.collected,
+      beatPhase: this.beatPhase,
+      beatProgress: Math.max(0, Math.min(1, this.beatTimer / Math.max(0.01, interval))),
+      beatTimeLeft: Math.max(0, interval - this.beatTimer),
+      checkpointActivated: this.checkpointActivated,
       purpleCoinsCollected: [
         Boolean(this.level.purpleCoins[0]?.collected),
         Boolean(this.level.purpleCoins[1]?.collected),
@@ -1688,6 +1957,7 @@ export class WonderEngine {
       items: this.items.map((it) => ({ ...it })),
       fireballs: this.fireballs.map((f) => ({ ...f })),
       movingPipes: this.level.movingPipes.map((mp) => ({ ...mp })),
+      fireBars: this.fireBars.map((fb) => ({ ...fb })),
       worldCoins: this.level.worldCoins.map((c) => ({ ...c })),
       purpleCoins: this.level.purpleCoins.map((pc) => ({ ...pc })),
       talkingFlowers: this.level.talkingFlowers.map((tf) => ({ ...tf })),

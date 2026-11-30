@@ -199,6 +199,10 @@ export function drawBackdrop(
     skyGrad.addColorStop(0.4, '#be185d');
     skyGrad.addColorStop(0.78, '#fb923c');
     skyGrad.addColorStop(1, '#fef08a');
+  } else if (snap.theme === 'special') {
+    skyGrad.addColorStop(0, '#0b1026');
+    skyGrad.addColorStop(0.52, '#2e1065');
+    skyGrad.addColorStop(1, '#701a75');
   } else {
     skyGrad.addColorStop(0, '#0c63b8');
     skyGrad.addColorStop(0.55, '#38bdf8');
@@ -399,6 +403,94 @@ export function drawBackdrop(
         i
       );
     }
+  } else if (snap.theme === 'special') {
+    // SP-1 霓虹夜空星符、节拍光环与两层合成波阶梯山峦
+    ctx.save();
+    const isRedBeat = snap.beatPhase === 'red';
+    const beatPulse = 0.55 + 0.45 * Math.sin(snap.beatProgress * Math.PI);
+    const nebula = ctx.createRadialGradient(
+      VIEW_W * 0.65,
+      VIEW_H * 0.32,
+      20,
+      VIEW_W * 0.65,
+      VIEW_H * 0.32,
+      360
+    );
+    nebula.addColorStop(0, isRedBeat ? 'rgba(244, 63, 94, 0.28)' : 'rgba(56, 189, 248, 0.28)');
+    nebula.addColorStop(0.55, 'rgba(168, 85, 247, 0.16)');
+    nebula.addColorStop(1, 'rgba(15, 23, 42, 0)');
+    ctx.fillStyle = nebula;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    // 霓虹同心节拍脉冲环
+    const ringX = VIEW_W * 0.72 - (camX * 0.06) % 240;
+    const ringY = 128;
+    for (let rIdx = 0; rIdx < 2; rIdx++) {
+      const rRadius = 46 + rIdx * 36 + (1 - snap.beatProgress) * 14;
+      ctx.strokeStyle = isRedBeat
+        ? `rgba(251, 113, 133, ${(0.28 - rIdx * 0.08) * beatPulse})`
+        : `rgba(56, 189, 248, ${(0.28 - rIdx * 0.08) * beatPulse})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(ringX, ringY, rRadius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 闪烁星光与音符微粒
+    for (let i = 0; i < 18; i++) {
+      const sx = (((i * 173 - camX * 0.1) % (VIEW_W + 60)) + VIEW_W + 60) % (VIEW_W + 60) - 30;
+      const sy = 38 + ((i * 59) % 210);
+      const tw = 0.4 + 0.6 * Math.abs(Math.sin(snap.tick * 0.05 + i * 1.3));
+      ctx.globalAlpha = tw * 0.85;
+      ctx.fillStyle = i % 3 === 0 ? '#67e8f9' : i % 3 === 1 ? '#f9a8d4' : '#fef08a';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 4);
+      ctx.lineTo(sx + 3.5, sy);
+      ctx.lineTo(sx, sy + 4);
+      ctx.lineTo(sx - 3.5, sy);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 远景阶梯合成波山峦（0.18x 视差）
+    const farPeriod = 220;
+    const farStart = Math.floor((camX * 0.18) / farPeriod) - 1;
+    ctx.fillStyle = 'rgba(30, 27, 75, 0.72)';
+    ctx.beginPath();
+    ctx.moveTo(-40, VIEW_H);
+    for (let i = farStart; i < farStart + 8; i++) {
+      const mx = i * farPeriod - camX * 0.18;
+      const mh = 135 + ((Math.abs(i) * 43) % 75);
+      ctx.lineTo(mx, VIEW_H - mh);
+      ctx.lineTo(mx + farPeriod * 0.55, VIEW_H - mh);
+      ctx.lineTo(mx + farPeriod * 0.55, VIEW_H - mh + 34);
+      ctx.lineTo(mx + farPeriod, VIEW_H - mh + 34);
+    }
+    ctx.lineTo(VIEW_W + 80, VIEW_H);
+    ctx.closePath();
+    ctx.fill();
+
+    // 中景霓虹描边阶梯山脊（0.40x 视差）
+    const midPeriod = 190;
+    const midStart = Math.floor((camX * 0.4) / midPeriod) - 1;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.beginPath();
+    ctx.moveTo(-40, VIEW_H);
+    for (let i = midStart; i < midStart + 9; i++) {
+      const mx = i * midPeriod - camX * 0.4;
+      const mh = 78 + ((Math.abs(i) * 53) % 58);
+      ctx.lineTo(mx, VIEW_H - mh);
+      ctx.lineTo(mx + midPeriod * 0.62, VIEW_H - mh);
+      ctx.lineTo(mx + midPeriod, VIEW_H - mh + 26);
+    }
+    ctx.lineTo(VIEW_W + 80, VIEW_H);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = isRedBeat ? 'rgba(244, 63, 94, 0.48)' : 'rgba(56, 189, 248, 0.48)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
   } else {
     // W4-1 底部两层蓬松云海波浪
     const wavePeriod = 150;
@@ -434,7 +526,8 @@ export function drawBackdrop(
     const px = (((i * 211 - camX * 0.65 + snap.tick * 0.35) % (VIEW_W + 40)) + VIEW_W + 40) % (VIEW_W + 40) - 20;
     const py = 95 + ((i * 73 + Math.sin(snap.tick * 0.03 + i) * 18) % 340);
     ctx.globalAlpha = 0.25 + 0.15 * Math.sin(snap.tick * 0.05 + i);
-    ctx.fillStyle = snap.theme === 'sunset' ? '#fde047' : '#ffffff';
+    ctx.fillStyle =
+      snap.theme === 'sunset' ? '#fde047' : snap.theme === 'special' ? '#67e8f9' : '#ffffff';
     ctx.beginPath();
     ctx.arc(px, py, i % 3 === 0 ? 2.4 : 1.5, 0, Math.PI * 2);
     ctx.fill();

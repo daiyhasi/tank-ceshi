@@ -4,6 +4,8 @@ import {
   TalkingFlower,
   WonderBlockContent,
   WonderEnemy,
+  WonderFireBar,
+  WonderFireBarMode,
   WonderLevelData,
   WonderMovingPipe,
   WonderSpecialBlock,
@@ -25,6 +27,7 @@ class WonderLevelBuilder {
   readonly worldCoins: WorldCoinEntity[] = [];
   readonly talkingFlowers: TalkingFlower[] = [];
   readonly movingPipes: WonderMovingPipe[] = [];
+  readonly fireBars: WonderFireBar[] = [];
   private nextId = 1;
 
   constructor(cols: number) {
@@ -33,8 +36,10 @@ class WonderLevelBuilder {
   }
 
   set(col: number, row: number, t: WonderTileType): void {
-    if (col < 0 || col >= this.cols || row < 0 || row >= this.rows) return;
-    this.tiles[row * this.cols + col] = t;
+    const c = Math.round(col);
+    const r = Math.round(row);
+    if (c < 0 || c >= this.cols || r < 0 || r >= this.rows) return;
+    this.tiles[r * this.cols + c] = t;
   }
 
   fillRect(c1: number, r1: number, c2: number, r2: number, t: WonderTileType): void {
@@ -94,6 +99,23 @@ class WonderLevelBuilder {
   addCloudPlatform(c1: number, c2: number, row: number): void {
     for (let c = c1; c <= c2; c++) {
       this.set(c, row, WonderTileType.CLOUD_PLATFORM);
+    }
+  }
+
+  addBeatRun(c1: number, c2: number, row: number, color: 'red' | 'blue'): void {
+    const t = color === 'red' ? WonderTileType.BEAT_RED : WonderTileType.BEAT_BLUE;
+    for (let c = c1; c <= c2; c++) {
+      this.set(c, row, t);
+    }
+  }
+
+  addBounceNote(col: number, row: number): void {
+    this.set(col, row, WonderTileType.BOUNCE_NOTE);
+  }
+
+  addDashPad(c1: number, c2: number, row: number): void {
+    for (let c = c1; c <= c2; c++) {
+      this.set(c, row, WonderTileType.DASH_PAD);
     }
   }
 
@@ -220,6 +242,51 @@ class WonderLevelBuilder {
       phase,
     });
   }
+
+  addFireBar(
+    col: number,
+    row: number,
+    opts: {
+      balls: number;
+      angularSpeed: number;
+      spacing?: number;
+      arms?: number;
+      startAngle?: number;
+      mountHard?: boolean;
+      mode?: WonderFireBarMode;
+      cyclePeriod?: number;
+      cyclePhase?: number;
+      slowMult?: number;
+      fastMult?: number;
+      surgeRatio?: number;
+      swingArc?: number;
+      baseAngle?: number;
+    }
+  ): void {
+    const mountHard = opts.mountHard ?? true;
+    if (mountHard) {
+      this.set(col, row, WonderTileType.HARD);
+    }
+    const baseAngle = opts.baseAngle ?? opts.startAngle ?? 0;
+    this.fireBars.push({
+      id: this.nextId++,
+      pivotX: col * TILE + TILE * 0.5,
+      pivotY: row * TILE + TILE * 0.5,
+      angle: opts.startAngle ?? baseAngle,
+      angularSpeed: opts.angularSpeed,
+      balls: opts.balls,
+      spacing: opts.spacing ?? 21,
+      arms: opts.arms ?? 1,
+      mode: opts.mode ?? 'steady',
+      cyclePeriod: opts.cyclePeriod,
+      cyclePhase: opts.cyclePhase,
+      slowMult: opts.slowMult,
+      fastMult: opts.fastMult,
+      surgeRatio: opts.surgeRatio,
+      swingArc: opts.swingArc,
+      baseAngle,
+    });
+  }
 }
 
 /**
@@ -309,6 +376,7 @@ function buildWonder11(): WonderLevelData {
     worldCoins: b.worldCoins,
     talkingFlowers: b.talkingFlowers,
     movingPipes: b.movingPipes,
+    fireBars: b.fireBars,
     enemies: b.enemies,
   };
 }
@@ -389,6 +457,7 @@ function buildWonder12(): WonderLevelData {
     worldCoins: b.worldCoins,
     talkingFlowers: b.talkingFlowers,
     movingPipes: b.movingPipes,
+    fireBars: b.fireBars,
     enemies: b.enemies,
   };
 }
@@ -474,13 +543,590 @@ function buildWonder41(): WonderLevelData {
     worldCoins: b.worldCoins,
     talkingFlowers: b.talkingFlowers,
     movingPipes: b.movingPipes,
+    fireBars: b.fireBars,
+    enemies: b.enemies,
+  };
+}
+
+/**
+ * SP-1：惊奇终极试炼（296 格变态火海：55 根多态快慢刀 × 同轴套娃双杆 × 节拍反相变速 × 折返摆动）
+ */
+function buildWonderSpecial1(): WonderLevelData {
+  const cols = 296;
+  const b = new WonderLevelBuilder(cols);
+
+  // === 1 区（cols 0..50）：10 根火杆（开局蓄力快慢刀 + 交叉火柱 + 同轴正逆双杆 + 云台回马枪）===
+  b.fillRect(0, 13, 24, 14, WonderTileType.GROUND);
+  b.addTalkingFlower(6, 13, '前方变态快慢刀火海！别被慢拖蓄力骗了起跳节奏！', '全员暴走！节奏与快慢刀火力全开！');
+  b.addDashPad(10, 13, 13);
+  b.addFireBar(10, 9, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: 2.1,
+    arms: 1,
+    mode: 'surge',
+    cyclePeriod: 2.2,
+    slowMult: 0.25,
+    fastMult: 2.5,
+    surgeRatio: 0.34,
+    startAngle: 0.3,
+  });
+  b.addSpecial(12, 9, WonderTileType.QUESTION, 'coin');
+  b.addSpecial(13, 9, WonderTileType.QUESTION, 'elephant');
+  b.addFireBar(14, 9, { balls: 6, spacing: 21, angularSpeed: -1.85, arms: 1, startAngle: Math.PI });
+  b.addBounceNote(16, 13);
+  b.addBounceNote(17, 13);
+  b.addCoinArc(16.5, 4, 7.2, 1.0);
+  b.addFireBar(18, 13, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: 2.0,
+    arms: 1,
+    mode: 'surge',
+    cyclePeriod: 2.0,
+    slowMult: 0.28,
+    fastMult: 2.45,
+    surgeRatio: 0.35,
+    startAngle: -0.6,
+  });
+  b.addPipe(20, 11, 12, true);
+  b.addBounceNote(24, 13);
+
+  // 5 格深渊上空藏第 1 枚 10 紫花币 + 下层双臂风车封锁低空偷渡
+  b.addPurpleCoin(0, 26.5, 6.2);
+  b.addFireBar(27, 11, { balls: 4, spacing: 20, angularSpeed: -2.25, arms: 2, startAngle: 0.4 });
+
+  b.fillRect(30, 13, 44, 14, WonderTileType.GROUND);
+  b.addFireBar(31, 10, { balls: 4, spacing: 20, angularSpeed: -2.2, arms: 1, startAngle: 1.9 });
+  b.addFireBar(32, 13, {
+    balls: 4,
+    spacing: 19,
+    angularSpeed: 2.2,
+    arms: 1,
+    mode: 'surge',
+    cyclePeriod: 2.1,
+    slowMult: 0.25,
+    fastMult: 2.5,
+    surgeRatio: 0.34,
+    startAngle: 0.4,
+  });
+  b.addEnemy('hoppycat', 33, 13);
+  b.fillRect(36, 10, 36, 12, WonderTileType.BRICK);
+  b.addFireBar(36, 10, { balls: 5, spacing: 21, angularSpeed: 2.45, arms: 1, startAngle: 0 });
+  b.addFireBar(36, 10, {
+    balls: 3,
+    spacing: 18,
+    angularSpeed: -3.2,
+    arms: 2,
+    startAngle: Math.PI * 0.5,
+    mountHard: false,
+  });
+  b.addEnemy('koopa', 38, 13);
+  b.addDashPad(40, 42, 13);
+  b.addFireBar(41, 8, {
+    balls: 5,
+    spacing: 21,
+    angularSpeed: -2.6,
+    arms: 1,
+    mode: 'surge',
+    cyclePeriod: 2.3,
+    cyclePhase: 0.8,
+    slowMult: 0.26,
+    fastMult: 2.4,
+    surgeRatio: 0.36,
+    startAngle: Math.PI,
+  });
+  b.addBounceNote(43, 13);
+  b.addBounceNote(44, 13);
+  b.addCloudPlatform(46, 48, 9.5);
+  b.addCoinArc(46, 3, 7.8);
+  b.addFireBar(48, 7, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: 2.0,
+    arms: 1,
+    mode: 'pendulum',
+    cyclePeriod: 2.4,
+    swingArc: 1.15,
+    baseAngle: Math.PI * 0.5,
+    startAngle: 0.4,
+  });
+
+  // === 2 区（cols 51..114）：18 根火杆（SMM2 1-1 Twist 极密火海长廊 + 红蓝反相节拍快慢刀）===
+  b.fillRect(51, 13, 66, 14, WonderTileType.GROUND);
+  b.addTalkingFlower(53, 13, '高密旋转火杆阵！同轴套娃×快慢刀×红蓝节拍！', '电光蓝紫快刀斩来啦！踩准拍点强行突围！');
+  b.addFireBar(53, 8, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: 2.2,
+    arms: 1,
+    mode: 'surge',
+    cyclePeriod: 2.2,
+    slowMult: 0.26,
+    fastMult: 2.45,
+    startAngle: 0.8,
+  });
+  b.addFireBar(55, 13, { balls: 5, spacing: 21, angularSpeed: 2.0, arms: 1, startAngle: Math.PI * 0.5 });
+  b.addFireBar(55, 13, {
+    balls: 4,
+    spacing: 19,
+    angularSpeed: -2.5,
+    arms: 1,
+    mode: 'surge',
+    cyclePeriod: 2.1,
+    cyclePhase: 0.6,
+    slowMult: 0.28,
+    fastMult: 2.3,
+    startAngle: -0.6,
+    mountHard: false,
+  });
+  // 前置教学段（下方极限密度火海走廊，预留 4 格起跳净空）
+  b.addBeatRun(56, 58, 9, 'red');
+  b.addFireBar(58, 13, {
+    balls: 4,
+    spacing: 20,
+    angularSpeed: -2.3,
+    arms: 1,
+    mode: 'beat_shift',
+    cyclePhase: 0,
+    slowMult: 0.34,
+    fastMult: 2.1,
+    startAngle: 1.2,
+  });
+  b.addBeatRun(60, 62, 8, 'blue');
+  b.addFireBar(60, 13, { balls: 5, spacing: 20, angularSpeed: -2.35, arms: 2, startAngle: 0 });
+  b.addFireBar(62, 13, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: 2.15,
+    arms: 1,
+    mode: 'surge',
+    cyclePeriod: 2.3,
+    cyclePhase: 1.0,
+    slowMult: 0.24,
+    fastMult: 2.5,
+    startAngle: Math.PI * 0.7,
+  });
+  b.addSpecial(63, 9, WonderTileType.QUESTION, 'powerup');
+  b.addFireBar(65, 10, { balls: 5, spacing: 21, angularSpeed: 2.6, arms: 1, startAngle: Math.PI });
+  b.addFireBar(65, 10, {
+    balls: 4,
+    spacing: 18,
+    angularSpeed: -2.9,
+    arms: 2,
+    startAngle: 0.4,
+    mountHard: false,
+  });
+  b.addFireBar(67, 7, {
+    balls: 4,
+    spacing: 19,
+    angularSpeed: -2.1,
+    arms: 1,
+    mode: 'pendulum',
+    cyclePeriod: 2.2,
+    swingArc: 1.05,
+    baseAngle: Math.PI * 0.5,
+  });
+
+  // 深渊节拍接力桥（间隔 1 格 + 红蓝反相快慢刀压制）
+  b.addBeatRun(68, 71, 12, 'red');
+  b.addFireBar(70, 7, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: 2.2,
+    arms: 1,
+    mode: 'beat_shift',
+    cyclePhase: 0,
+    slowMult: 0.32,
+    fastMult: 2.2,
+    startAngle: -0.4,
+  });
+  b.addBeatRun(73, 76, 11, 'blue');
+  b.addFireBar(75, 7, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: -2.1,
+    arms: 1,
+    mode: 'beat_shift',
+    cyclePhase: -1,
+    slowMult: 0.32,
+    fastMult: 2.2,
+    startAngle: 0.4,
+  });
+  b.addBounceNote(78, 11);
+  b.addBounceNote(79, 11);
+  b.addFireBar(80, 7, {
+    balls: 4,
+    spacing: 20,
+    angularSpeed: 2.4,
+    arms: 2,
+    mode: 'surge',
+    cyclePeriod: 2.4,
+    slowMult: 0.28,
+    fastMult: 2.35,
+    startAngle: 0.2,
+  });
+  b.addBeatRun(81, 84, 10, 'red');
+  b.addFireBar(85, 7, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: -2.2,
+    arms: 1,
+    mode: 'beat_shift',
+    cyclePhase: 0,
+    slowMult: 0.3,
+    fastMult: 2.2,
+    startAngle: 1.5,
+  });
+  b.addBeatRun(86, 89, 11, 'blue');
+  b.addFireBar(88, 7, { balls: 5, spacing: 20, angularSpeed: 2.65, arms: 1, startAngle: 2.1 });
+
+  // 中途安全绿石岛
+  b.fillRect(91, 12, 95, 14, WonderTileType.GROUND);
+  b.addPipe(92, 10, 11, true);
+  b.addCloudPlatform(91, 94, 7.5);
+  b.addCoinArc(91.5, 3, 6.2);
+  b.addFireBar(95, 8, {
+    balls: 4,
+    spacing: 19,
+    angularSpeed: -2.0,
+    arms: 1,
+    mode: 'pendulum',
+    cyclePeriod: 2.3,
+    swingArc: 1.1,
+    baseAngle: Math.PI * 0.5,
+  });
+
+  b.addBeatRun(97, 100, 11, 'red');
+  b.addFireBar(99, 7, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: 2.3,
+    arms: 1,
+    mode: 'beat_shift',
+    cyclePhase: -1,
+    slowMult: 0.32,
+    fastMult: 2.25,
+    startAngle: -0.8,
+  });
+  b.addBeatRun(102, 105, 10, 'blue');
+  b.addFireBar(103, 7, { balls: 6, spacing: 21, angularSpeed: -3.0, arms: 1, startAngle: 1.2 });
+  b.addBounceNote(107, 11);
+  b.addBounceNote(108, 11);
+  b.addFireBar(109, 7, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: 2.1,
+    arms: 1,
+    mode: 'surge',
+    cyclePeriod: 2.3,
+    slowMult: 0.25,
+    fastMult: 2.5,
+    startAngle: 0.6,
+  });
+  b.addBeatRun(110, 113, 11, 'red');
+
+  // === 3 区（cols 115..154）：8 根火杆（垂直蹬墙烟囱 + 同轴 7+4 球快慢套娃 + 三叶风车）===
+  b.fillRect(115, 13, 154, 14, WonderTileType.GROUND);
+  b.addFireBar(117, 9, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: 2.2,
+    arms: 1,
+    mode: 'surge',
+    cyclePeriod: 2.2,
+    slowMult: 0.28,
+    fastMult: 2.4,
+    startAngle: 0.2,
+  });
+  b.addBounceNote(118, 13);
+  b.fillRect(120, 8, 121, 12, WonderTileType.HARD);
+  b.addCloudPlatform(122, 123, 10.5);
+  b.addCloudPlatform(124, 125, 8.0);
+  b.fillRect(126, 7, 127, 12, WonderTileType.HARD);
+  b.addFireBar(127, 7, { balls: 5, spacing: 20, angularSpeed: 2.3, arms: 1, startAngle: Math.PI * 0.5 });
+  b.addCloudPlatform(122, 125, 5.2);
+  b.addPurpleCoin(1, 123.5, 3.6);
+  b.addCloudPlatform(129, 131, 9.5);
+  b.addFireBar(132, 13, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: -2.35,
+    arms: 1,
+    mode: 'surge',
+    cyclePeriod: 2.1,
+    slowMult: 0.26,
+    fastMult: 2.45,
+    startAngle: -0.5,
+  });
+
+  b.addBulrush(135, 13, false, 3);
+  b.addFireBar(137, 13, { balls: 7, spacing: 21, angularSpeed: -1.65, arms: 1, startAngle: 0.8 });
+  b.addFireBar(137, 13, {
+    balls: 4,
+    spacing: 20,
+    angularSpeed: 2.5,
+    arms: 1,
+    mode: 'surge',
+    cyclePeriod: 2.0,
+    cyclePhase: 0.5,
+    slowMult: 0.25,
+    fastMult: 2.5,
+    startAngle: -1.2,
+    mountHard: false,
+  });
+  b.addEnemy('hoppycat', 140, 13);
+  b.addFireBar(141, 9, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: 2.0,
+    arms: 1,
+    mode: 'pendulum',
+    cyclePeriod: 2.4,
+    swingArc: 1.1,
+    baseAngle: Math.PI * 0.5,
+  });
+  b.addSpecial(143, 9, WonderTileType.QUESTION, 'powerup');
+  b.addFireBar(144, 13, { balls: 4, spacing: 20, angularSpeed: 2.75, arms: 3, startAngle: 0 });
+  b.addFireBar(147, 13, {
+    balls: 4,
+    spacing: 19,
+    angularSpeed: -2.2,
+    arms: 1,
+    mode: 'surge',
+    cyclePeriod: 2.3,
+    cyclePhase: 0.9,
+    slowMult: 0.26,
+    fastMult: 2.45,
+    startAngle: 1.0,
+  });
+  b.addTalkingFlower(151, 13, '存盘啦！前面惊奇花将让快慢刀与三叶风车全员狂飙！', '冲起来吧！看清同轴风车与快刀蓝光残影！');
+
+  // === 4 区（cols 155..213）：8 根火杆（惊奇花触发 节拍微重狂欢 + 活水管深渊三叶快慢车）===
+  b.fillRect(155, 13, 182, 14, WonderTileType.GROUND);
+  b.addDashPad(160, 165, 13);
+  b.addFireBar(161, 9, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: 2.25,
+    arms: 1,
+    mode: 'surge',
+    cyclePeriod: 2.1,
+    slowMult: 0.28,
+    fastMult: 2.35,
+    startAngle: 0.4,
+  });
+  b.addBulrush(163, 13, true, 16);
+  b.addFireBar(166, 10, { balls: 5, spacing: 21, angularSpeed: -2.75, arms: 1, startAngle: 1.5 });
+  b.fillRect(170, 9, 171, 12, WonderTileType.BRICK);
+  b.addCloudPlatform(168, 172, 7.5);
+  b.addFireBar(173, 13, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: 2.1,
+    arms: 2,
+    mode: 'beat_shift',
+    cyclePhase: 0,
+    slowMult: 0.34,
+    fastMult: 2.15,
+    startAngle: 0.3,
+  });
+  b.addFireBar(175, 13, { balls: 5, spacing: 21, angularSpeed: 2.45, arms: 2, startAngle: 0.4 });
+  b.fillRect(178, 9, 179, 12, WonderTileType.BRICK);
+  b.addCloudPlatform(176, 180, 7.5);
+  b.addFireBar(180, 13, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: -2.4,
+    arms: 1,
+    mode: 'surge',
+    cyclePeriod: 2.2,
+    cyclePhase: 0.7,
+    slowMult: 0.25,
+    fastMult: 2.4,
+    startAngle: 0.9,
+  });
+
+  // 微重深渊：交错蠕动活水管 + 回马枪 + 双臂大风车 + 三叶快慢车
+  b.addMovingPipe(184.5, 11.5, 183.2, 188.5, 45, 12, 2.0, 0);
+  b.addFireBar(187, 6, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: 2.1,
+    arms: 1,
+    mode: 'pendulum',
+    cyclePeriod: 2.4,
+    swingArc: 1.15,
+    baseAngle: Math.PI * 0.5,
+  });
+  b.addFireBar(192, 7, { balls: 6, spacing: 21, angularSpeed: -1.95, arms: 2, startAngle: 0.2 });
+  b.addMovingPipe(194.5, 10.5, 193.0, 199.0, -48, 12, 2.2, 1.8);
+  b.addBounceNote(201, 10);
+  b.addBounceNote(202, 10);
+  b.addPurpleCoin(2, 201.5, 5.0);
+  b.addFireBar(203, 6, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: 2.0,
+    arms: 3,
+    mode: 'surge',
+    cyclePeriod: 2.5,
+    cyclePhase: 0.4,
+    slowMult: 0.3,
+    fastMult: 2.1,
+    startAngle: 0.5,
+  });
+  b.addMovingPipe(205.5, 11.2, 204.2, 210.5, 44, 11, 2.0, 3.2);
+
+  // === 5 区（cols 214..295）：11 根火杆（三连地火快慢海 + 节拍反相三连 + 终盘同轴双大风车）===
+  b.fillRect(214, 13, 232, 14, WonderTileType.GROUND);
+  b.addFireBar(217, 13, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: 2.2,
+    arms: 1,
+    mode: 'surge',
+    cyclePeriod: 2.1,
+    slowMult: 0.25,
+    fastMult: 2.45,
+    startAngle: 0.3,
+  });
+  b.addEnemy('koopa', 219, 13);
+  b.addFireBar(221, 13, { balls: 6, spacing: 21, angularSpeed: 2.95, arms: 1, startAngle: 0 });
+  b.addEnemy('hoppycat', 224, 13);
+  b.addFireBar(224, 13, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: -2.1,
+    arms: 2,
+    mode: 'surge',
+    cyclePeriod: 2.3,
+    cyclePhase: 0.8,
+    slowMult: 0.28,
+    fastMult: 2.35,
+    startAngle: 1.1,
+  });
+  b.addDashPad(227, 231, 13);
+  b.addFireBar(228, 9, {
+    balls: 6,
+    spacing: 20,
+    angularSpeed: -3.1,
+    arms: 1,
+    mode: 'surge',
+    cyclePeriod: 2.2,
+    slowMult: 0.32,
+    fastMult: 2.2,
+    startAngle: 2.4,
+  });
+
+  b.addBeatRun(234, 237, 12, 'red');
+  b.addFireBar(236, 7, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: 2.25,
+    arms: 1,
+    mode: 'beat_shift',
+    cyclePhase: 0,
+    slowMult: 0.3,
+    fastMult: 2.25,
+    startAngle: 0.6,
+  });
+  b.addBeatRun(239, 242, 11, 'blue');
+  b.addFireBar(242, 7, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: -2.4,
+    arms: 1,
+    mode: 'beat_shift',
+    cyclePhase: -1,
+    slowMult: 0.3,
+    fastMult: 2.25,
+    startAngle: -0.9,
+  });
+  b.addBounceNote(244, 11);
+  b.addBounceNote(245, 11);
+  b.addBeatRun(247, 250, 10, 'red');
+  b.addFireBar(249, 7, { balls: 6, spacing: 20, angularSpeed: 2.75, arms: 1, startAngle: 0.9 });
+  b.addBeatRun(252, 255, 11, 'blue');
+  b.addFireBar(255, 7, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: -2.1,
+    arms: 1,
+    mode: 'pendulum',
+    cyclePeriod: 2.3,
+    swingArc: 1.1,
+    baseAngle: Math.PI * 0.5,
+  });
+  b.addBeatRun(257, 260, 12, 'red');
+  b.addCloudPlatform(256, 261, 8.5);
+  b.addCoinArc(256.5, 4, 7.1);
+
+  b.fillRect(263, 13, cols - 1, 14, WonderTileType.GROUND);
+  b.addFireBar(265, 13, {
+    balls: 5,
+    spacing: 20,
+    angularSpeed: 2.3,
+    arms: 1,
+    mode: 'surge',
+    cyclePeriod: 2.0,
+    slowMult: 0.26,
+    fastMult: 2.5,
+    startAngle: 1.4,
+  });
+  b.addFireBar(269, 13, { balls: 7, spacing: 21, angularSpeed: -2.1, arms: 2, startAngle: 0 });
+  b.addFireBar(269, 13, {
+    balls: 4,
+    spacing: 19,
+    angularSpeed: 2.5,
+    arms: 2,
+    mode: 'surge',
+    cyclePeriod: 2.2,
+    cyclePhase: 0.6,
+    slowMult: 0.28,
+    fastMult: 2.45,
+    startAngle: Math.PI * 0.25,
+    mountHard: false,
+  });
+  b.addTalkingFlower(271, 13, '惊人的身手！冲过最后的快慢双风车火海就是终点！', '惊奇种子到手！全速登上巅峰吧！');
+  b.addStairAsc(273, 7);
+  const flagCol = 284;
+  b.addFlagpole(flagCol, 3, 12);
+  const castleCol = 288;
+
+  return {
+    index: 3,
+    id: 'SP-1',
+    title: '惊奇终极试炼',
+    theme: 'special',
+    cols,
+    rows: b.rows,
+    tiles: b.tiles,
+    specialBlocks: b.specialBlocks,
+    startX: 3 * TILE,
+    startY: 13 * TILE - 34,
+    initialTime: 500,
+    flagCol,
+    flagTopRow: 3,
+    flagBaseRow: 12,
+    castleCol,
+    castleDoorX: (castleCol + 1) * TILE + 12,
+    wonderEffect: 'rhythm_frenzy',
+    wonderFlower: { x: 156 * TILE, y: 11.8 * TILE, collected: false, pulse: 0 },
+    wonderSeed: { x: 266 * TILE, y: 11.8 * TILE, collected: false },
+    checkpoint: { x: 148 * TILE, y: 13 * TILE, activated: false },
+    purpleCoins: b.purpleCoins,
+    worldCoins: b.worldCoins,
+    talkingFlowers: b.talkingFlowers,
+    movingPipes: b.movingPipes,
+    fireBars: b.fireBars,
     enemies: b.enemies,
   };
 }
 
 /**
  * 创建指定索引的 Switch《惊奇》关卡深拷贝
- * (0 -> W1-1 水管广场, 1 -> W1-2 奔牛峡谷, 2 -> W4-1 星夜重力塔)
+ * (0 -> W1-1 水管广场, 1 -> W1-2 奔牛峡谷, 2 -> W4-1 星夜重力塔, 3 -> SP-1 惊奇终极试炼)
  */
 export function createWonderLevel(levelIndex: number): WonderLevelData {
   switch (levelIndex) {
@@ -488,6 +1134,8 @@ export function createWonderLevel(levelIndex: number): WonderLevelData {
       return buildWonder12();
     case 2:
       return buildWonder41();
+    case 3:
+      return buildWonderSpecial1();
     default:
       return buildWonder11();
   }

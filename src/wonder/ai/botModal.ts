@@ -35,7 +35,8 @@ function getRecordRankValue(entry: WonderBotEntry): number {
   const r = entry.record;
   if (r.clearedAll) return 100000;
   let idx = 0;
-  if (r.bestWorld.startsWith('W4-1')) idx = 2;
+  if (r.bestWorld.startsWith('SP-1')) idx = 3;
+  else if (r.bestWorld.startsWith('W4-1')) idx = 2;
   else if (r.bestWorld.startsWith('W1-2')) idx = 1;
   return idx * 1000 + r.bestProgressPct;
 }
@@ -56,7 +57,7 @@ function bindTabIndent(textarea: HTMLTextAreaElement | null, onChange?: (val: st
 }
 
 /**
- * Switch 惊奇版多大模型脚本编辑、新增与全 3 关打榜对比弹窗
+ * Switch 惊奇版多大模型脚本编辑、新增与全 4 关打榜对比弹窗
  */
 export class WonderBotModal {
   private openState = false;
@@ -200,7 +201,7 @@ export class WonderBotModal {
       <div class="w-modal-head">
         <div>
           <h2>✏️ Switch 惊奇版 AI 脚本编辑器 & 榜单（${entries.length}/${MAX_WONDER_BOT_SLOTS}）</h2>
-          <p>支持粘贴大模型生成的 <code>decide(state, memory)</code>，考验大象挥鼻、帽子滑翔伞、蹬墙跳与惊奇异变自动通关。</p>
+          <p>支持粘贴大模型生成的 <code>decide(state, memory)</code>，考验大象挥鼻、帽子滑翔伞、蹬墙跳、高密快慢刀火杆、节拍音符与惊奇异变自动通关。</p>
         </div>
         <button type="button" class="sw-btn" id="btn-w-modal-close">✕</button>
       </div>
@@ -233,7 +234,7 @@ export class WonderBotModal {
         </div>
       </div>
       <div class="w-board">
-        <h3>🏆 Switch 惊奇版（W1-1 → W1-2 → W4-1）大模型通关榜单</h3>
+        <h3>🏆 Switch 惊奇版（W1-1 → W1-2 → W4-1 → SP-1）大模型通关榜单</h3>
         <table class="w-table">
           <thead><tr><th>排名</th><th>模型</th><th>最远关卡</th><th>进度</th><th>最高分</th><th>通关/用时</th><th>局数</th></tr></thead>
           <tbody id="wonder-leaderboard-tbody">${this.buildLeaderboardRowsHtml()}</tbody>

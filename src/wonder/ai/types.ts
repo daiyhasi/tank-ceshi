@@ -2,6 +2,7 @@ import {
   WonderBadge,
   WonderEffectKind,
   WonderEnemyKind,
+  WonderFireBarMode,
   WonderItemKind,
   WonderPower,
   WonderTheme,
@@ -81,6 +82,32 @@ export interface WonderBotState {
     x: number;
     y: number;
   }>;
+  fireBars: Array<{
+    pivotX: number;
+    pivotY: number;
+    angle: number;
+    angularSpeed: number;
+    balls: number;
+    spacing: number;
+    arms: number;
+    radius: number;
+    mode: WonderFireBarMode;
+    currentSpeedMult: number;
+    cyclePeriod: number;
+    cycleTimer: number;
+    cyclePhase: number;
+    slowMult: number;
+    fastMult: number;
+    surgeRatio: number;
+    swingArc: number;
+    baseAngle: number;
+  }>;
+  beat: {
+    phase: 'red' | 'blue';
+    progress: number;
+    timeLeft: number;
+  };
+  checkpointActivated: boolean;
   constants: {
     dt: number;
     walkMaxSpeed: number;

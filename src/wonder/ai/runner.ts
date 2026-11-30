@@ -1,4 +1,5 @@
 import {
+  FIREBAR_WONDER_SPEED_MULT,
   FIXED_DT,
   GLIDE_FALL_SPEED,
   GRAVITY_FALL,
@@ -181,6 +182,40 @@ export class WonderBotRunner {
       purpleCoins: snap.purpleCoins
         .filter((pc) => !pc.collected)
         .map((pc) => ({ slotIndex: pc.slotIndex, x: pc.x, y: pc.y })),
+      fireBars: (snap.fireBars || [])
+        .filter((fb) => fb.pivotX > snap.cameraX - 180 && fb.pivotX < snap.cameraX + 1140)
+        .map((fb) => {
+          const wonderMult =
+            snap.wonderActive && snap.wonderEffect === 'rhythm_frenzy'
+              ? FIREBAR_WONDER_SPEED_MULT
+              : 1;
+          return {
+            pivotX: fb.pivotX,
+            pivotY: fb.pivotY,
+            angle: fb.angle,
+            angularSpeed: fb.angularSpeed * wonderMult,
+            balls: fb.balls,
+            spacing: fb.spacing,
+            arms: fb.arms,
+            radius: Math.max(0, fb.balls - 1) * fb.spacing,
+            mode: fb.mode ?? 'steady',
+            currentSpeedMult: fb.currentSpeedMult ?? 1,
+            cyclePeriod: fb.cyclePeriod ?? 2.4,
+            cycleTimer: fb.cycleTimer ?? 0,
+            cyclePhase: fb.cyclePhase ?? 0,
+            slowMult: fb.slowMult ?? 0.28,
+            fastMult: fb.fastMult ?? 2.45,
+            surgeRatio: fb.surgeRatio ?? 0.34,
+            swingArc: fb.swingArc ?? 1.2,
+            baseAngle: fb.baseAngle ?? fb.angle,
+          };
+        }),
+      beat: {
+        phase: snap.beatPhase,
+        progress: snap.beatProgress,
+        timeLeft: snap.beatTimeLeft,
+      },
+      checkpointActivated: snap.checkpointActivated,
       constants: {
         dt: FIXED_DT,
         walkMaxSpeed: WALK_MAX_SPEED,

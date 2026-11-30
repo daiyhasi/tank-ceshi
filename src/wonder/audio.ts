@@ -104,7 +104,15 @@ export class WonderSoundEngine {
   /** 推进现代双轨合成背景音乐 */
   stepMusic(dt: number, theme: WonderTheme, wonderActive: boolean, playing: boolean, hurry: boolean): void {
     if (!this.enabled || !playing) return;
-    const stepInterval = wonderActive ? 0.115 : hurry ? 0.12 : theme === 'sky' ? 0.165 : 0.15;
+    const stepInterval = wonderActive
+      ? 0.115
+      : hurry
+        ? 0.12
+        : theme === 'special'
+          ? 0.135
+          : theme === 'sky'
+            ? 0.165
+            : 0.15;
     this.musicTimer += dt;
     if (this.musicTimer < stepInterval) return;
     this.musicTimer -= stepInterval;
@@ -243,6 +251,37 @@ export class WonderSoundEngine {
   playGameOver(): void {
     [392.0, 349.23, 329.63, 261.63].forEach((f, idx) => {
       this.playTone(f, 0.26, 'sine', 0.08, idx * 0.22);
+    });
+  }
+
+  /** 红蓝节拍切换前三声倒数提示嘀嗒音 */
+  playBeatTick(countdownIndex: number): void {
+    const freqs = [660, 784, 988];
+    const f = freqs[Math.max(0, Math.min(2, countdownIndex))] ?? 660;
+    this.playTone(f, 0.045, 'triangle', 0.055, 0);
+  }
+
+  /** 红蓝节拍砖切换瞬间的清脆电子咔嗒音 */
+  playBeatSwitch(): void {
+    this.playTone(523.25, 0.06, 'sine', 0.06, 0, 740);
+  }
+
+  /** 音符弹簧跳板弹性钢琴和弦 */
+  playBounceNote(high: boolean): void {
+    const base = high ? 587.33 : 440;
+    this.playTone(base, 0.11, 'triangle', 0.085, 0, high ? 1174.66 : 783.99);
+    this.playTone(base * 1.5, 0.14, 'sine', 0.06, 0.03);
+  }
+
+  /** 冲刺加速带能量呼啸声 */
+  playDashBoost(): void {
+    this.playTone(392, 0.12, 'sawtooth', 0.04, 0, 880);
+  }
+
+  /** 中途存盘旗欢呼升调和弦 */
+  playCheckpoint(): void {
+    [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, idx) => {
+      this.playTone(f, 0.16, 'triangle', 0.075, idx * 0.05);
     });
   }
 }

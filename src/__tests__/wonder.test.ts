@@ -23,9 +23,9 @@ const IDLE_INPUT: WonderInputState = {
 };
 
 describe('Switch《超级马力欧兄弟 惊奇》HD 2D 引擎测试', () => {
-  it('三大惊奇关卡结构、紫花币、惊奇花、惊奇种子与闲聊花坐标全部合法', () => {
-    const labels = ['W1-1', 'W1-2', 'W4-1'];
-    for (let i = 0; i < 3; i++) {
+  it('四大惊奇关卡结构、紫花币、惊奇花、惊奇种子与闲聊花坐标全部合法', () => {
+    const labels = ['W1-1', 'W1-2', 'W4-1', 'SP-1'];
+    for (let i = 0; i < 4; i++) {
       const lvl = createWonderLevel(i);
       expect(lvl.id).toBe(labels[i]);
       expect(lvl.rows).toBe(15);
@@ -205,5 +205,184 @@ describe('Switch《超级马力欧兄弟 惊奇》HD 2D 引擎测试', () => {
     }
     expect(engine.getSnapshot().levelIndex).toBe(1);
     expect(engine.getSnapshot().worldLabel).toBe('W1-2');
+  });
+
+  it('SP-1 新机关：红蓝节拍切换、音符双档高弹、加速带助推与中途存盘点复活', () => {
+    // 1. 节拍砖切换与隐身穿越验证
+    const engine = new WonderEngine();
+    engine.selectLevel(3, true);
+    expect(engine.getSnapshot().worldLabel).toBe('SP-1');
+    expect(engine.getSnapshot().level.cols).toBeGreaterThanOrEqual(280);
+    expect(engine.getSnapshot().beatPhase).toBe('red');
+
+    // col 68 row 12 为 BEAT_RED（红拍激活态可站立）
+    engine.setPlayerDebug({
+      x: 68 * TILE + 4,
+      y: 12 * TILE - MARIO_SMALL_HEIGHT,
+      vx: 0,
+      vy: 0,
+      onGround: true,
+    });
+    engine.step(FIXED_DT, IDLE_INPUT);
+    expect(engine.getSnapshot().player.onGround).toBe(true);
+
+    // 推演超过一个节拍周期切换至 blue，原红拍砖变虚线透穿
+    for (let i = 0; i < 95; i++) {
+      engine.step(FIXED_DT, IDLE_INPUT);
+      if (engine.getSnapshot().beatPhase === 'blue') break;
+    }
+    expect(engine.getSnapshot().beatPhase).toBe('blue');
+    for (let i = 0; i < 12; i++) engine.step(FIXED_DT, IDLE_INPUT);
+    expect(engine.getSnapshot().player.y).toBeGreaterThan(12 * TILE - MARIO_SMALL_HEIGHT);
+
+    // 2. 双档高弹音符砖（col 16 row 13）
+    const bounceNormal = new WonderEngine();
+    bounceNormal.selectLevel(3, true);
+    bounceNormal.setPlayerDebug({
+      x: 16 * TILE + 4,
+      y: 13 * TILE - MARIO_SMALL_HEIGHT - 2,
+      vx: 0,
+      vy: 140,
+      onGround: false,
+    });
+    bounceNormal.step(FIXED_DT, IDLE_INPUT);
+    const vyNormal = bounceNormal.getSnapshot().player.vy;
+    expect(vyNormal).toBeLessThan(-550);
+    expect(vyNormal).toBeGreaterThan(-700);
+
+    const bounceHigh = new WonderEngine();
+    bounceHigh.selectLevel(3, true);
+    bounceHigh.setPlayerDebug({
+      x: 16 * TILE + 4,
+      y: 13 * TILE - MARIO_SMALL_HEIGHT - 2,
+      vx: 0,
+      vy: 160,
+      onGround: false,
+    });
+    for (let i = 0; i < 3; i++) {
+      bounceHigh.step(FIXED_DT, { ...IDLE_INPUT, jumpHeld: true });
+      if (bounceHigh.getSnapshot().player.vy < -700) break;
+    }
+    expect(bounceHigh.getSnapshot().player.vy).toBeLessThan(-740);
+
+    // 3. 冲刺加速带（col 10 row 13）
+    const dashEngine = new WonderEngine();
+    dashEngine.selectLevel(3, true);
+    dashEngine.setPlayerDebug({
+      x: 10 * TILE + 4,
+      y: 13 * TILE - MARIO_SMALL_HEIGHT,
+      vx: 60,
+      vy: 0,
+      onGround: true,
+    });
+    dashEngine.step(FIXED_DT, { ...IDLE_INPUT, right: true });
+    expect(dashEngine.getSnapshot().player.vx).toBeGreaterThanOrEqual(400);
+
+    // 4. 中途存盘旗升级 + 跌落就近复活
+    const cpEngine = new WonderEngine();
+    cpEngine.selectLevel(3, true);
+    const cp = cpEngine.getSnapshot().level.checkpoint!;
+    expect(cp).toBeDefined();
+    cpEngine.setPlayerDebug({
+      x: cp.x - 4,
+      y: cp.y - MARIO_SMALL_HEIGHT,
+      vx: 80,
+      vy: 0,
+      onGround: true,
+    });
+    cpEngine.step(FIXED_DT, IDLE_INPUT);
+    expect(cpEngine.getSnapshot().checkpointActivated).toBe(true);
+    expect(cpEngine.getSnapshot().player.power).toBe('super');
+
+    // 跌入深渊死亡后应在中途存盘点附近复活
+    cpEngine.setPlayerDebug({ x: cp.x + 8 * TILE, y: 16 * TILE, vx: 0, vy: 200, onGround: false });
+    for (let i = 0; i < 360; i++) {
+      cpEngine.step(FIXED_DT, IDLE_INPUT);
+      if (cpEngine.getSnapshot().phase === 'PLAYING' && i > 10) break;
+    }
+    expect(cpEngine.getSnapshot().phase).toBe('PLAYING');
+    expect(cpEngine.getSnapshot().player.x).toBeGreaterThan(cp.x - 2 * TILE);
+  });
+
+  it('SP-1 旋转火焰杆具备高密度、快慢刀四态模式、同轴堆叠与三叶风车，且碰火触发降级受伤', () => {
+    const engine = new WonderEngine();
+    engine.selectLevel(3, true);
+    const snap0 = engine.getSnapshot();
+    const bars = snap0.fireBars;
+
+    // 1. 高密度与多变体设计校验（55 根火杆、4 种模式、同轴叠放、三叶风车）
+    expect(bars.length).toBeGreaterThanOrEqual(45);
+    const modes = new Set(bars.map((b) => b.mode ?? 'steady'));
+    expect(modes.has('steady')).toBe(true);
+    expect(modes.has('surge')).toBe(true);
+    expect(modes.has('beat_shift')).toBe(true);
+    expect(modes.has('pendulum')).toBe(true);
+
+    const pivotCounts = new Map<string, number>();
+    for (const b of bars) {
+      const k = `${b.pivotX},${b.pivotY}`;
+      pivotCounts.set(k, (pivotCounts.get(k) ?? 0) + 1);
+    }
+    expect(Array.from(pivotCounts.values()).some((cnt) => cnt >= 2)).toBe(true);
+
+    const ballCounts = new Set(bars.map((b) => b.balls));
+    const absSpeeds = new Set(bars.map((b) => Math.round(Math.abs(b.angularSpeed) * 100)));
+    expect(ballCounts.size).toBeGreaterThanOrEqual(3);
+    expect(absSpeeds.size).toBeGreaterThanOrEqual(4);
+    expect(bars.some((b) => b.angularSpeed > 0)).toBe(true);
+    expect(bars.some((b) => b.angularSpeed < 0)).toBe(true);
+    expect(bars.some((b) => b.arms >= 2)).toBe(true);
+    expect(bars.some((b) => b.arms >= 3)).toBe(true);
+
+    // 2. 步进 240 帧（4 秒）验证快慢刀速度双相变化与钟摆方向反转
+    const surgeIdx = bars.findIndex((b) => b.mode === 'surge');
+    const pendIdx = bars.findIndex((b) => b.mode === 'pendulum');
+    expect(surgeIdx).toBeGreaterThanOrEqual(0);
+    expect(pendIdx).toBeGreaterThanOrEqual(0);
+
+    const firstAngle = bars[0].angle;
+    let sawSurgeSlow = false;
+    let sawSurgeFast = false;
+    let prevPendAngle = bars[pendIdx].angle;
+    let sawPendPosDelta = false;
+    let sawPendNegDelta = false;
+    const pendBase = bars[pendIdx].baseAngle ?? bars[pendIdx].angle;
+    const pendArc = bars[pendIdx].swingArc ?? 1.2;
+
+    for (let i = 0; i < 240; i++) {
+      engine.step(FIXED_DT, IDLE_INPUT);
+      const curBars = engine.getSnapshot().fireBars;
+      const sMult = curBars[surgeIdx].currentSpeedMult ?? 1;
+      if (sMult < 0.5) sawSurgeSlow = true;
+      if (sMult > 1.8) sawSurgeFast = true;
+      const pAngle = curBars[pendIdx].angle;
+      const pDelta = pAngle - prevPendAngle;
+      if (pDelta > 0.002) sawPendPosDelta = true;
+      if (pDelta < -0.002) sawPendNegDelta = true;
+      expect(Math.abs(pAngle - pendBase)).toBeLessThanOrEqual(pendArc + 0.05);
+      prevPendAngle = pAngle;
+    }
+    expect(engine.getSnapshot().fireBars[0].angle).not.toBe(firstAngle);
+    expect(sawSurgeSlow).toBe(true);
+    expect(sawSurgeFast).toBe(true);
+    expect(sawPendPosDelta).toBe(true);
+    expect(sawPendNegDelta).toBe(true);
+
+    // 3. 触碰旋转火杆外臂火球节点应正确伤害降级并获得无敌帧
+    const targetBar = engine.getSnapshot().fireBars[0];
+    const outerBallX = targetBar.pivotX + Math.cos(targetBar.angle) * targetBar.spacing * 2;
+    const outerBallY = targetBar.pivotY + Math.sin(targetBar.angle) * targetBar.spacing * 2;
+    engine.setPlayerDebug({
+      power: 'super',
+      x: outerBallX - 12,
+      y: outerBallY - 24,
+      vx: 0,
+      vy: 0,
+      invincibleTimer: 0,
+    });
+    engine.step(FIXED_DT, IDLE_INPUT);
+    const afterHit = engine.getSnapshot();
+    expect(afterHit.player.power).toBe('small');
+    expect(afterHit.player.invincibleTimer).toBeGreaterThan(0);
   });
 });

@@ -63,6 +63,14 @@ export const BULRUSH_PATROL_SPEED = 56;
 export const BULRUSH_CHARGE_SPEED = 255;
 export const MUSHROOM_SPEED = 105;
 
+// SP-1 特级趣味新奇机关常数（节拍砖 / 双档音符跳板 / 加速带 / 狂欢微重力）
+export const BOUNCE_NOTE_VEL = -610;
+export const BOUNCE_NOTE_HIGH_VEL = -790;
+export const DASH_PAD_MAX_SPEED = 425;
+export const BEAT_INTERVAL_NORMAL = 1.45;
+export const BEAT_INTERVAL_WONDER = 1.05;
+export const RHYTHM_FRENZY_GRAVITY_SCALE = 0.58;
+
 export const INITIAL_TIME = 400;
 export const INITIAL_LIVES = 5;
 export const STAGE_INTRO_DURATION = 1.5;
@@ -70,8 +78,11 @@ export const STAGE_INTRO_DURATION = 1.5;
 export const STOMP_SCORES = [100, 200, 400, 800, 1000, 2000, 4000, 8000] as const;
 export const FLAG_SCORES = [100, 400, 800, 2000, 5000] as const;
 
-/** 关卡总数：3 个 Switch 惊奇特色关卡 */
-export const WONDER_LEVEL_COUNT = 3;
+export const FIREBAR_WONDER_SPEED_MULT = 1.18;
+export const FIREBAR_BALL_HITBOX_HALF = 6;
+
+/** 关卡总数：3 个 Switch 惊奇特色关卡 + 1 个特级高难试炼关 */
+export const WONDER_LEVEL_COUNT = 4;
 
 export const WONDER_LEVEL_META = [
   {
@@ -97,6 +108,14 @@ export const WONDER_LEVEL_META = [
     title: '星夜失重云端塔',
     themeLabel: '奇幻云海',
     wonderName: '星夜低重力奇境',
+  },
+  {
+    index: 3,
+    id: 'SP-1',
+    shortLabel: 'SP-1 试炼',
+    title: '惊奇终极试炼',
+    themeLabel: '特级霓虹星域',
+    wonderName: '节拍微重狂欢',
   },
 ] as const;
 

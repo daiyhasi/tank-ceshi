@@ -16,13 +16,14 @@ export type WonderPower = 'small' | 'super' | 'fire' | 'elephant';
 
 export type WonderBadge = 'parachute' | 'float_high' | 'magnet';
 
-export type WonderTheme = 'meadow' | 'sunset' | 'sky';
+export type WonderTheme = 'meadow' | 'sunset' | 'sky' | 'special';
 
 export type WonderEffectKind =
   | 'none'
   | 'crawling_pipes'
   | 'bulrush_stampede'
-  | 'low_gravity';
+  | 'low_gravity'
+  | 'rhythm_frenzy';
 
 export enum WonderTileType {
   EMPTY = 0,
@@ -39,6 +40,10 @@ export enum WonderTileType {
   FLAG_TOP = 11,
   FLAG_POLE = 12,
   CLOUD_PLATFORM = 13, // 单向穿行云朵平台：可从下方顶穿站上
+  BEAT_RED = 14, // 红色节拍砖：仅 beatPhase === 'red' 时实心
+  BEAT_BLUE = 15, // 蓝色节拍砖：仅 beatPhase === 'blue' 时实心
+  BOUNCE_NOTE = 16, // 音符弹簧跳板：按住跳可高弹
+  DASH_PAD = 17, // 冲刺加速带
 }
 
 export type WonderBlockContent =
@@ -190,6 +195,29 @@ export interface WonderMovingPipe {
   phase: number;
 }
 
+export type WonderFireBarMode = 'steady' | 'surge' | 'beat_shift' | 'pendulum';
+
+export interface WonderFireBar {
+  id: number;
+  pivotX: number;
+  pivotY: number;
+  angle: number;
+  angularSpeed: number; // rad/s，正值顺时针，负值逆时针
+  balls: number; // 单臂火球颗数（含轴心）
+  spacing: number; // 相邻火球中心间距 px
+  arms: number; // 火臂数（1 单臂 / 2 双臂 / 3 三叶对称）
+  mode?: WonderFireBarMode; // 火杆变速模式（默认 steady 匀速；surge 蓄力快慢刀；beat_shift 节拍变速；pendulum 回马枪折返）
+  cyclePeriod?: number; // 快慢刀/折返完整周期（秒）
+  cyclePhase?: number; // 周期初始相位偏移（秒，beat_shift 中 >=0 红拍快 / <0 蓝拍快）
+  slowMult?: number; // 慢刀速度倍率
+  fastMult?: number; // 快斩速度倍率
+  surgeRatio?: number; // surge 快斩占空比 (0..1)
+  swingArc?: number; // pendulum 单侧最大摆角（rad）
+  baseAngle?: number; // pendulum 基准中心角度（rad）
+  currentSpeedMult?: number; // 运行时当前瞬时速率倍率
+  cycleTimer?: number; // 运行时周期计时器（秒）
+}
+
 export interface TalkingFlower {
   id: number;
   x: number;
@@ -257,10 +285,12 @@ export interface WonderLevelData {
   wonderEffect: WonderEffectKind;
   wonderFlower: WonderFlowerEntity;
   wonderSeed: WonderSeedEntity;
+  checkpoint?: { x: number; y: number; activated: boolean };
   purpleCoins: PurpleCoin[];
   worldCoins: WorldCoinEntity[];
   talkingFlowers: TalkingFlower[];
   movingPipes: WonderMovingPipe[];
+  fireBars: WonderFireBar[];
   enemies: WonderEnemy[];
 }
 
@@ -286,6 +316,10 @@ export interface WonderSnapshot {
   wonderTransition: number; // 0..1 惊奇视觉融合过渡进度
   wonderShockwave: number; // >0 全屏彩环冲击波半径进度
   wonderSeedCollected: boolean;
+  beatPhase: 'red' | 'blue';
+  beatProgress: number; // 0..1 当前节拍进度
+  beatTimeLeft: number; // 距下一次切换剩余秒数
+  checkpointActivated: boolean;
   purpleCoinsCollected: [boolean, boolean, boolean];
   player: WonderPlayer;
   level: WonderLevelData;
@@ -293,6 +327,7 @@ export interface WonderSnapshot {
   items: WonderItem[];
   fireballs: WonderFireball[];
   movingPipes: WonderMovingPipe[];
+  fireBars: WonderFireBar[];
   worldCoins: WorldCoinEntity[];
   purpleCoins: PurpleCoin[];
   talkingFlowers: TalkingFlower[];

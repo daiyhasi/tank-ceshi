@@ -76,6 +76,9 @@ export function createSmokeWonderState(): WonderBotState {
     items: [],
     movingPipes: [],
     purpleCoins: [],
+    fireBars: [],
+    beat: { phase: 'red', progress: 0, timeLeft: 1.45 },
+    checkpointActivated: false,
     constants: {
       dt: FIXED_DT,
       walkMaxSpeed: WALK_MAX_SPEED,

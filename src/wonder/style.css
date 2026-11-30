@@ -46,8 +46,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 6px 12px;
+  gap: 6px;
+  padding: 6px 10px;
   min-height: 44px;
   background: var(--sw-surface);
   backdrop-filter: blur(14px);
@@ -188,9 +188,14 @@ body {
   background: transparent;
   box-shadow: none;
   height: 22px;
-  padding: 0 8px;
+  padding: 0 7px;
   font-size: 11px;
   color: #475569;
+}
+
+.sw-stage-group .sw-btn.sw-btn-sp {
+  color: #7e22ce;
+  font-weight: 800;
 }
 
 .sw-stage-group .sw-btn:hover,
@@ -203,6 +208,12 @@ body {
   background: var(--sw-nintendo-red);
   color: #ffffff;
   box-shadow: 0 1px 4px rgba(230, 0, 18, 0.3);
+}
+
+.sw-stage-group .sw-btn.sw-btn-sp.active {
+  background: linear-gradient(135deg, #9333ea, #db2777);
+  color: #ffffff;
+  box-shadow: 0 1px 6px rgba(147, 51, 234, 0.36);
 }
 
 .sw-speed-group .sw-btn.active {

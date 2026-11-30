@@ -247,6 +247,21 @@ export function drawWorldTiles(
         continue;
       }
 
+      if (t === WonderTileType.BEAT_RED || t === WonderTileType.BEAT_BLUE) {
+        drawBeatTile(ctx, sx, sy, t === WonderTileType.BEAT_RED, snap);
+        continue;
+      }
+
+      if (t === WonderTileType.BOUNCE_NOTE) {
+        drawBounceNoteTile(ctx, sx, sy, snap.tick);
+        continue;
+      }
+
+      if (t === WonderTileType.DASH_PAD) {
+        drawDashPadTile(ctx, sx, sy, snap.tick);
+        continue;
+      }
+
       if (t === WonderTileType.FLAG_POLE) {
         const pGrad = ctx.createLinearGradient(sx + TILE * 0.5 - 3, 0, sx + TILE * 0.5 + 3, 0);
         pGrad.addColorStop(0, '#94a3b8');
@@ -301,11 +316,29 @@ function drawGroundAutotile(
   row: number
 ): void {
   const dirtMain =
-    theme === 'sunset' ? '#9a3412' : theme === 'sky' ? '#64748b' : '#b45324';
+    theme === 'sunset'
+      ? '#9a3412'
+      : theme === 'sky'
+        ? '#64748b'
+        : theme === 'special'
+          ? '#1e1b4b'
+          : '#b45324';
   const dirtDeep =
-    theme === 'sunset' ? '#6c220c' : theme === 'sky' ? '#475569' : '#853814';
+    theme === 'sunset'
+      ? '#6c220c'
+      : theme === 'sky'
+        ? '#475569'
+        : theme === 'special'
+          ? '#0f172a'
+          : '#853814';
   const pebble =
-    theme === 'sunset' ? '#7c2d12' : theme === 'sky' ? '#334155' : '#6e2c0e';
+    theme === 'sunset'
+      ? '#7c2d12'
+      : theme === 'sky'
+        ? '#334155'
+        : theme === 'special'
+          ? '#312e81'
+          : '#6e2c0e';
 
   ctx.save();
   // 泥土底体（悬崖边微微带自然圆角）
@@ -360,21 +393,27 @@ function drawGroundAutotile(
         ? '#ea580c'
         : theme === 'sky'
           ? '#cbd5e1'
-          : '#15803d';
+          : theme === 'special'
+            ? '#0891b2'
+            : '#15803d';
     const capMid = wonderActive
       ? '#c084fc'
       : theme === 'sunset'
         ? '#f59e0b'
         : theme === 'sky'
           ? '#f8fafc'
-          : '#22c55e';
+          : theme === 'special'
+            ? '#22d3ee'
+            : '#22c55e';
     const capTop = wonderActive
       ? '#f5d0fe'
       : theme === 'sunset'
         ? '#fde047'
         : theme === 'sky'
           ? '#ffffff'
-          : '#86efac';
+          : theme === 'special'
+            ? '#a5f3fc'
+            : '#86efac';
 
     const leftPad = openLeft ? 2 : 0;
     const rightPad = openRight ? 2 : 0;
@@ -582,9 +621,9 @@ function drawUsedTile(ctx: CanvasRenderingContext2D, x: number, y: number): void
 }
 
 function drawHardTile(ctx: CanvasRenderingContext2D, x: number, y: number, theme: WonderTheme): void {
-  const base = theme === 'sky' ? '#cbd5e1' : '#b8833e';
-  const light = theme === 'sky' ? '#f8fafc' : '#e5b869';
-  const dark = theme === 'sky' ? '#64748b' : '#7a521f';
+  const base = theme === 'sky' ? '#cbd5e1' : theme === 'special' ? '#312e81' : '#b8833e';
+  const light = theme === 'sky' ? '#f8fafc' : theme === 'special' ? '#6366f1' : '#e5b869';
+  const dark = theme === 'sky' ? '#64748b' : theme === 'special' ? '#1e1b4b' : '#7a521f';
 
   ctx.save();
   roundRectPath(ctx, x + 1, y + 1, TILE - 2, TILE - 2, 5);
@@ -612,7 +651,7 @@ function drawHardTile(ctx: CanvasRenderingContext2D, x: number, y: number, theme
   ctx.fill();
 
   roundRectPath(ctx, x + 1, y + 1, TILE - 2, TILE - 2, 5);
-  ctx.strokeStyle = theme === 'sky' ? '#475569' : '#4a310f';
+  ctx.strokeStyle = theme === 'sky' ? '#475569' : theme === 'special' ? '#818cf8' : '#4a310f';
   ctx.lineWidth = 1.8;
   ctx.stroke();
 
@@ -620,6 +659,165 @@ function drawHardTile(ctx: CanvasRenderingContext2D, x: number, y: number, theme
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.18)';
   ctx.lineWidth = 1.2;
   ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * 红蓝交替节拍砖（实心脉冲态 / 虚线幽灵透穿态 + 切换前闪烁预警）
+ */
+function drawBeatTile(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  isRed: boolean,
+  snap: WonderSnapshot
+): void {
+  const isActive = isRed ? snap.beatPhase === 'red' : snap.beatPhase === 'blue';
+  const warnBlink = snap.beatTimeLeft <= 0.45 && Math.floor(snap.tick / 4) % 2 === 0;
+
+  ctx.save();
+  if (isActive) {
+    const grad = ctx.createLinearGradient(x, y, x, y + TILE);
+    if (isRed) {
+      grad.addColorStop(0, '#fb7185');
+      grad.addColorStop(1, '#e11d48');
+    } else {
+      grad.addColorStop(0, '#38bdf8');
+      grad.addColorStop(1, '#0284c7');
+    }
+    roundRectPath(ctx, x + 1, y + 1, TILE - 2, TILE - 2, 6);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = warnBlink ? '#ffffff' : isRed ? '#881337' : '#0c4a6e';
+    ctx.lineWidth = warnBlink ? 2.6 : 2;
+    ctx.stroke();
+
+    if (warnBlink) {
+      roundRectPath(ctx, x + 2, y + 2, TILE - 4, TILE - 4, 5);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.fill();
+    }
+
+    // 区分形徽记（红=菱形，蓝=圆环）便于色彩辅助识别
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = 2;
+    const cx = x + TILE * 0.5;
+    const cy = y + TILE * 0.5;
+    if (isRed) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 7);
+      ctx.lineTo(cx + 7, cy);
+      ctx.lineTo(cx, cy + 7);
+      ctx.lineTo(cx - 7, cy);
+      ctx.closePath();
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  } else {
+    // 休眠虚体态：虚线半透明框，可无阻穿越
+    roundRectPath(ctx, x + 2, y + 2, TILE - 4, TILE - 4, 6);
+    ctx.fillStyle = isRed ? 'rgba(244, 63, 94, 0.14)' : 'rgba(56, 189, 248, 0.14)';
+    ctx.fill();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = warnBlink
+      ? 'rgba(255, 255, 255, 0.85)'
+      : isRed
+        ? 'rgba(251, 113, 133, 0.68)'
+        : 'rgba(56, 189, 248, 0.68)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+}
+
+/**
+ * 双档高弹音符砖（粉金软垫 + 八分音符）
+ */
+function drawBounceNoteTile(ctx: CanvasRenderingContext2D, x: number, y: number, tick: number): void {
+  const bob = Math.sin(tick * 0.14) * 1.1;
+  ctx.save();
+  ctx.translate(0, bob);
+
+  const grad = ctx.createLinearGradient(x, y, x, y + TILE);
+  grad.addColorStop(0, '#fbcfe8');
+  grad.addColorStop(0.35, '#f472b6');
+  grad.addColorStop(1, '#db2777');
+
+  roundRectPath(ctx, x + 1, y + 1, TILE - 2, TILE - 2, 8);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.strokeStyle = '#fef08a';
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  roundRectPath(ctx, x + 3, y + 3, TILE - 6, 5, 3);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.fill();
+
+  // 手绘音符图案（不依赖字体）
+  const cx = x + TILE * 0.5 - 2;
+  const cy = y + TILE * 0.62;
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#831843';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 5.2, 4, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx + 4.2, cy - 1);
+  ctx.lineTo(cx + 4.2, cy - 13);
+  ctx.lineTo(cx + 10.5, cy - 9.5);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * 冲刺加速带（滚动青金霓虹箭头 >>）
+ */
+function drawDashPadTile(ctx: CanvasRenderingContext2D, x: number, y: number, tick: number): void {
+  ctx.save();
+  const grad = ctx.createLinearGradient(x, y, x, y + TILE);
+  grad.addColorStop(0, '#1e293b');
+  grad.addColorStop(1, '#0f172a');
+
+  roundRectPath(ctx, x + 1, y + 1, TILE - 2, TILE - 2, 5);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.strokeStyle = '#22d3ee';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // 顶部亮青滑道表面
+  ctx.fillStyle = '#06b6d4';
+  roundRectPath(ctx, x + 2, y + 2, TILE - 4, 6, 3);
+  ctx.fill();
+
+  // 滚动 >> 霓虹加速箭头
+  roundRectPath(ctx, x + 3, y + 9, TILE - 6, TILE - 12, 3);
+  ctx.clip();
+  const shift = (tick * 2.2) % 16;
+  ctx.strokeStyle = '#fde047';
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (let i = -1; i < 3; i++) {
+    const ax = x + i * 16 + shift;
+    const ay = y + TILE * 0.62;
+    ctx.beginPath();
+    ctx.moveTo(ax - 5, ay - 6);
+    ctx.lineTo(ax + 1, ay);
+    ctx.lineTo(ax - 5, ay + 6);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -1313,4 +1511,79 @@ export function drawCastleAndFlag(
 
 function sxMinus(sx: number, delta: number): number {
   return sx - delta;
+}
+
+/**
+ * 绘制中途存盘旗杆（未激活为灰紫休眠旗，激活后展开亮红 M 徽记随风飘扬）
+ */
+export function drawCheckpointFlag(
+  ctx: CanvasRenderingContext2D,
+  snap: WonderSnapshot,
+  camX: number
+): void {
+  const cp = snap.level.checkpoint;
+  if (!cp) return;
+
+  const sx = cp.x - camX;
+  if (sx < -60 || sx > VIEW_W + 60) return;
+
+  const baseY = cp.y;
+  const activated = snap.checkpointActivated;
+
+  ctx.save();
+  // 底座与直立旗杆
+  roundRectPath(ctx, sx - 10, baseY - 10, 20, 10, 3);
+  ctx.fillStyle = activated ? '#7c3aed' : '#334155';
+  ctx.fill();
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const poleGrad = ctx.createLinearGradient(sx - 3, 0, sx + 3, 0);
+  poleGrad.addColorStop(0, '#94a3b8');
+  poleGrad.addColorStop(0.45, '#f8fafc');
+  poleGrad.addColorStop(1, '#475569');
+  ctx.fillStyle = poleGrad;
+  ctx.fillRect(sx - 3, baseY - 82, 6, 72);
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(sx - 3, baseY - 82, 6, 72);
+
+  // 旗杆顶珠（激活时附带暖金光晕）
+  if (activated) {
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.32)';
+    ctx.beginPath();
+    ctx.arc(sx, baseY - 85, 13 + Math.sin(snap.tick * 0.15) * 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = activated ? '#facc15' : '#94a3b8';
+  ctx.beginPath();
+  ctx.arc(sx, baseY - 85, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+
+  // 飘动三角旗帜
+  const wave = Math.sin(snap.tick * (activated ? 0.15 : 0.05)) * (activated ? 4 : 1.5);
+  const fy = baseY - 77;
+  ctx.fillStyle = activated ? '#e11d48' : '#475569';
+  ctx.strokeStyle = activated ? '#fde047' : '#1e293b';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(sx + 3, fy);
+  ctx.quadraticCurveTo(sx + 20, fy + 4 + wave, sx + 36, fy + 13 + wave * 0.6);
+  ctx.quadraticCurveTo(sx + 20, fy + 22 + wave, sx + 3, fy + 26);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  drawOutlinedText(ctx, activated ? 'M' : 'P', sx + 14, fy + 14.5 + wave * 0.25, {
+    font: '900 12px "Nunito", system-ui, sans-serif',
+    fill: activated ? '#ffffff' : '#cbd5e1',
+    stroke: '#0f172a',
+    lineWidth: 2.4,
+    align: 'center',
+  });
+  ctx.restore();
 }

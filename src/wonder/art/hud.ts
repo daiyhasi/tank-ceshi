@@ -477,13 +477,62 @@ export function drawWonderHud(ctx: CanvasRenderingContext2D, snap: WonderSnapsho
   });
 
   // --- 3. 剧场级倾斜虹彩惊奇飘带 ---
+  // SP-1 节拍状态指示胶囊（实时显示红/蓝激活态与切换倒数进度）
+  if (snap.theme === 'special' || snap.wonderEffect === 'rhythm_frenzy') {
+    const isRed = snap.beatPhase === 'red';
+    const warn = snap.beatTimeLeft <= 0.45 && Math.floor(snap.tick / 4) % 2 === 0;
+    ctx.save();
+    roundRectPath(ctx, 18, 82, 166, 26, 13);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.fill();
+    ctx.strokeStyle = warn ? '#ffffff' : isRed ? '#fb7185' : '#38bdf8';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // 红/蓝指示灯双圆点
+    ctx.fillStyle = isRed ? '#f43f5e' : 'rgba(244, 63, 94, 0.24)';
+    ctx.beginPath();
+    ctx.arc(34, 95, isRed ? 6 : 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = !isRed ? '#38bdf8' : 'rgba(56, 189, 248, 0.24)';
+    ctx.beginPath();
+    ctx.arc(50, 95, !isRed ? 6 : 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawOutlinedText(
+      ctx,
+      `${isRed ? '红拍' : '蓝拍'} ${snap.beatTimeLeft.toFixed(1)}s`,
+      64,
+      96,
+      {
+        font: '800 11.5px "Nunito", system-ui, "PingFang SC", sans-serif',
+        fill: warn ? '#fef08a' : '#f8fafc',
+        stroke: '#0f172a',
+        lineWidth: 3,
+      }
+    );
+
+    // 迷你进度条
+    roundRectPath(ctx, 132, 91, 42, 8, 4);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.fill();
+    const fillW = Math.max(4, 42 * (1 - snap.beatProgress));
+    roundRectPath(ctx, 132, 91, fillW, 8, 4);
+    ctx.fillStyle = isRed ? '#fb7185' : '#38bdf8';
+    ctx.fill();
+    ctx.restore();
+  }
+
   if (snap.wonderActive) {
     const label =
       snap.wonderEffect === 'crawling_pipes'
         ? '惊奇时刻：活水管大游行！'
         : snap.wonderEffect === 'bulrush_stampede'
           ? '惊奇时刻：狂奔牦牛大拆迁！'
-          : '惊奇时刻：星夜失重漂浮！';
+          : snap.wonderEffect === 'rhythm_frenzy'
+            ? '惊奇时刻：节拍微重狂欢！'
+            : '惊奇时刻：星夜失重漂浮！';
 
     ctx.save();
     ctx.translate(VIEW_W * 0.5, 32);
@@ -678,6 +727,9 @@ export function renderWonderStageIntro(ctx: CanvasRenderingContext2D, snap: Wond
   } else if (snap.theme === 'sky') {
     grad.addColorStop(0, '#0284c7');
     grad.addColorStop(1, '#4f46e5');
+  } else if (snap.theme === 'special') {
+    grad.addColorStop(0, '#312e81');
+    grad.addColorStop(1, '#a21caf');
   } else {
     grad.addColorStop(0, '#e60012');
     grad.addColorStop(1, '#f97316');
@@ -774,7 +826,7 @@ export function renderWonderVictoryOverlay(ctx: CanvasRenderingContext2D, snap: 
   drawSparkleStar(ctx, VIEW_W * 0.5 - 210, 186, 10, '#f59e0b', snap.tick * 0.05);
   drawSparkleStar(ctx, VIEW_W * 0.5 + 210, 186, 10, '#38bdf8', -snap.tick * 0.05);
 
-  drawOutlinedText(ctx, '花王国全 3 关通关！WONDER CLEAR!', VIEW_W * 0.5, 198, {
+  drawOutlinedText(ctx, '花王国全 4 关通关！WONDER CLEAR!', VIEW_W * 0.5, 198, {
     font: '900 28px "Nunito", system-ui, "PingFang SC", sans-serif',
     fill: '#e60012',
     stroke: '#ffffff',

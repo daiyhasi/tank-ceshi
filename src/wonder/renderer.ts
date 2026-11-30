@@ -1,4 +1,10 @@
-import { drawEffectsAndParticles, drawPiranhaPlant, drawWonderEnemy, drawWonderMario } from './art/actors';
+import {
+  drawEffectsAndParticles,
+  drawPiranhaPlant,
+  drawWonderEnemy,
+  drawWonderFireBars,
+  drawWonderMario,
+} from './art/actors';
 import { drawBackdrop } from './art/backdrop';
 import {
   WonderAiOverlayState,
@@ -12,6 +18,7 @@ import {
 import { MarioAnimator } from './art/marioAnimator';
 import {
   drawCastleAndFlag,
+  drawCheckpointFlag,
   drawCoinsAndWonderItems,
   drawMovingPipe,
   drawTalkingFlowers,
@@ -96,17 +103,20 @@ export class WonderRenderer {
     for (const mp of snap.movingPipes) {
       drawMovingPipe(ctx, mp, camX, snap.wonderActive, snap.tick);
     }
+    drawCheckpointFlag(ctx, snap, camX);
     drawCoinsAndWonderItems(ctx, snap, camX);
 
     for (const item of snap.items) {
       if (!item.spawning) drawWonderItem(ctx, item, camX, snap.tick);
     }
 
-    // 5. 地面及空中怪物、马力欧本体、火球与粒子浮字
+    // 5. 地面及空中怪物、旋转火焰杆、马力欧本体、火球与粒子浮字
     for (const enemy of snap.enemies) {
       if (!enemy.alive || enemy.kind === 'piranha') continue;
       drawWonderEnemy(ctx, enemy, camX, snap.tick);
     }
+
+    drawWonderFireBars(ctx, snap, camX);
 
     if (snap.marioVisible) {
       drawWonderMario(ctx, snap, camX, marioPose);

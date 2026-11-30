@@ -30,7 +30,7 @@ export const MAX_WONDER_BOT_SLOTS = 12;
 
 export const WONDER_STARTER_BOT_SOURCE = `/**
  * Switch 惊奇大模型 AI 起点模板
- * 粘贴外部大模型生成的 decide(state, memory) 函数以参与全 3 关打榜
+ * 粘贴外部大模型生成的 decide(state, memory) 函数以参与全 4 关打榜
  */
 function decide(state, memory) {
   const { mario, localGrid, localStartCol, tileSize, enemies, movingPipes } = state;
@@ -103,6 +103,7 @@ function emptyRecord(): WonderBotScoreRecord {
 }
 
 function getWorldRankIndex(label: string): number {
+  if (label.startsWith('SP-1')) return 3;
   if (label.startsWith('W4-1')) return 2;
   if (label.startsWith('W1-2')) return 1;
   return 0;

@@ -448,3 +448,247 @@ export function drawEffectsAndParticles(
     ctx.restore();
   }
 }
+
+/**
+ * 绘制 Switch《惊奇》高清旋转火焰杆（金属铆钉轴座 + 双层火焰光束 + 动态火舌火球）
+ */
+export function drawWonderFireBars(
+  ctx: CanvasRenderingContext2D,
+  snap: WonderSnapshot,
+  camX: number
+): void {
+  const bars = snap.fireBars;
+  if (!bars || bars.length === 0) return;
+
+  // 统计同一轴心上的火杆数量，用于渲染 SMM2 招牌“同轴套娃双火杆”识别环并去重底盘绘制
+  const pivotCounts = new Map<string, number>();
+  for (const fb of bars) {
+    const key = `${Math.round(fb.pivotX)},${Math.round(fb.pivotY)}`;
+    pivotCounts.set(key, (pivotCounts.get(key) ?? 0) + 1);
+  }
+  const drawnHubs = new Set<string>();
+
+  for (const fb of bars) {
+    const px = fb.pivotX - camX;
+    const py = fb.pivotY;
+    const armLen = Math.max(0, fb.balls - 1) * fb.spacing;
+    const maxR = armLen + 26;
+    if (px + maxR < -24 || px - maxR > VIEW_W + 24) continue;
+
+    const mode = fb.mode ?? 'steady';
+    const multVal = fb.currentSpeedMult ?? 1;
+    const absMult = Math.abs(multVal);
+    const isSlowCharge = mode !== 'steady' && absMult < 0.55;
+    const isFastSlash = mode !== 'steady' && absMult >= 1.45;
+    const isWindupTip = mode !== 'steady' && absMult < 0.25;
+    const spinSign = Math.sign(fb.angularSpeed * (multVal || 1)) || 1;
+    const key = `${Math.round(fb.pivotX)},${Math.round(fb.pivotY)}`;
+    const isStacked = (pivotCounts.get(key) ?? 1) >= 2;
+
+    ctx.save();
+
+    // 0. pendulum 回马枪摆动扇形虚线警示区
+    if (mode === 'pendulum' && armLen > 12) {
+      const base = fb.baseAngle ?? 0;
+      const arc = fb.swingArc ?? 1.2;
+      ctx.save();
+      ctx.strokeStyle = isFastSlash ? 'rgba(56, 189, 248, 0.55)' : 'rgba(250, 204, 21, 0.42)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(px, py, armLen, base - arc, base + arc);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (const boundA of [base - arc, base + arc]) {
+        const bx = px + Math.cos(boundA) * armLen;
+        const by = py + Math.sin(boundA) * armLen;
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.75)';
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 1. 旋转金属转轴底盘（同轴套娃只在第一次绘制底盘与外框警示环）
+    if (!drawnHubs.has(key)) {
+      drawnHubs.add(key);
+      if (isSlowCharge) {
+        const pulse = 15 + Math.sin(snap.tick * 0.35) * 3.5;
+        ctx.strokeStyle = isWindupTip ? 'rgba(56, 189, 248, 0.88)' : 'rgba(248, 113, 113, 0.78)';
+        ctx.lineWidth = isWindupTip ? 2.6 : 1.8;
+        ctx.beginPath();
+        ctx.arc(px, py, pulse, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (isStacked) {
+        ctx.strokeStyle = '#c084fc';
+        ctx.lineWidth = 2.4;
+        roundRectPath(ctx, px - 14, py - 14, 28, 28, 7);
+        ctx.stroke();
+      }
+
+      roundRectPath(ctx, px - 11, py - 11, 22, 22, 5);
+      const hubGrad = ctx.createLinearGradient(px - 11, py - 11, px + 11, py + 11);
+      hubGrad.addColorStop(0, '#475569');
+      hubGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = hubGrad;
+      ctx.fill();
+      ctx.strokeStyle = isFastSlash
+        ? '#38bdf8'
+        : isStacked
+          ? '#facc15'
+          : snap.wonderActive
+            ? '#e879f9'
+            : '#f97316';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // 四角小铆钉
+      ctx.fillStyle = isWindupTip ? '#38bdf8' : '#cbd5e1';
+      for (const [rx, ry] of [
+        [px - 7, py - 7],
+        [px + 7, py - 7],
+        [px - 7, py + 7],
+        [px + 7, py + 7],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(rx, ry, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 2. 逐条火臂绘制（含快刀刀光残影）与三态火球节点
+    for (let arm = 0; arm < fb.arms; arm++) {
+      const armAngle = fb.angle + (arm * Math.PI * 2) / fb.arms;
+      const cosA = Math.cos(armAngle);
+      const sinA = Math.sin(armAngle);
+      const tailX = px + cosA * armLen;
+      const tailY = py + sinA * armLen;
+
+      // 快刀暴走残影拖尾（3 层递减透明度）
+      if (isFastSlash && fb.balls > 1) {
+        for (let t = 3; t >= 1; t--) {
+          const ghostAngle = armAngle - spinSign * 0.1 * t;
+          const gCos = Math.cos(ghostAngle);
+          const gSin = Math.sin(ghostAngle);
+          ctx.save();
+          ctx.globalAlpha = 0.28 / t;
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 8 - t * 1.4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(px + gCos * fb.spacing * 0.6, py + gSin * fb.spacing * 0.6);
+          ctx.lineTo(px + gCos * armLen, py + gSin * armLen);
+          ctx.stroke();
+          for (let k = 1; k < fb.balls; k++) {
+            ctx.fillStyle = t === 1 ? '#e879f9' : '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(px + gCos * k * fb.spacing, py + gSin * k * fb.spacing, 6.2 - t, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      if (fb.balls > 1) {
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = isFastSlash
+          ? 'rgba(56, 189, 248, 0.56)'
+          : isSlowCharge
+            ? 'rgba(220, 38, 38, 0.32)'
+            : snap.wonderActive
+              ? 'rgba(232, 121, 249, 0.34)'
+              : 'rgba(251, 146, 60, 0.36)';
+        ctx.lineWidth = isFastSlash ? 8.5 : 7;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(tailX, tailY);
+        ctx.stroke();
+
+        ctx.strokeStyle = isFastSlash
+          ? 'rgba(224, 242, 254, 0.9)'
+          : isSlowCharge
+            ? 'rgba(253, 186, 116, 0.45)'
+            : 'rgba(254, 240, 138, 0.6)';
+        ctx.lineWidth = isFastSlash ? 2.8 : 2.2;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(tailX, tailY);
+        ctx.stroke();
+      }
+
+      const scale = isFastSlash ? 1.12 : isSlowCharge ? 0.86 : 1;
+      for (let k = 0; k < fb.balls; k++) {
+        const bx = px + cosA * k * fb.spacing;
+        const by = py + sinA * k * fb.spacing;
+        const r = (k === 0 ? 7.2 : 8.5) * scale;
+
+        // 外围炽热辉光
+        const glowR = r + (isFastSlash ? 6.5 : 5) + Math.sin(snap.tick * 0.25 + k) * 1.2;
+        const glowGrad = ctx.createRadialGradient(bx, by, 1.5, bx, by, glowR);
+        glowGrad.addColorStop(0, '#ffffff');
+        if (isFastSlash) {
+          glowGrad.addColorStop(0.32, '#e0f2fe');
+          glowGrad.addColorStop(0.65, '#38bdf8');
+          glowGrad.addColorStop(0.9, 'rgba(232, 121, 249, 0.65)');
+          glowGrad.addColorStop(1, 'rgba(232, 121, 249, 0)');
+        } else if (isSlowCharge) {
+          glowGrad.addColorStop(0.28, '#fed7aa');
+          glowGrad.addColorStop(0.62, '#dc2626');
+          glowGrad.addColorStop(0.9, 'rgba(153, 27, 27, 0.52)');
+          glowGrad.addColorStop(1, 'rgba(153, 27, 27, 0)');
+        } else {
+          glowGrad.addColorStop(0.28, '#fef08a');
+          glowGrad.addColorStop(0.62, '#fb923c');
+          glowGrad.addColorStop(0.88, snap.wonderActive ? 'rgba(236, 72, 153, 0.55)' : 'rgba(239, 68, 68, 0.58)');
+          glowGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        }
+        ctx.fillStyle = glowGrad;
+        ctx.beginPath();
+        ctx.arc(bx, by, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 核心亮火球体 + 旋转火舌
+        ctx.fillStyle = isFastSlash
+          ? k === 0
+            ? '#e0f2fe'
+            : '#0ea5e9'
+          : isSlowCharge
+            ? k === 0
+              ? '#fca5a5'
+              : '#b91c1c'
+            : k === 0
+              ? '#fed7aa'
+              : '#f97316';
+        ctx.strokeStyle = isFastSlash ? '#4c1d95' : '#991b1b';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(bx, by, r * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isFastSlash ? '#ffffff' : isSlowCharge ? '#ffedd5' : '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(bx - 1.4, by - 1.6, r * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (k > 0) {
+          const swirl = snap.tick * (isFastSlash ? 0.55 : isSlowCharge ? 0.14 : 0.28) + k * 1.1;
+          ctx.fillStyle = isFastSlash
+            ? 'rgba(186, 230, 253, 0.92)'
+            : isSlowCharge
+              ? 'rgba(251, 146, 60, 0.72)'
+              : 'rgba(253, 224, 71, 0.8)';
+          for (let f = 0; f < 2; f++) {
+            const fa = swirl + f * Math.PI;
+            ctx.beginPath();
+            ctx.arc(bx + Math.cos(fa) * 6.2, by + Math.sin(fa) * 6.2, isFastSlash ? 2.6 : 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+    }
+    ctx.restore();
+  }
+}
